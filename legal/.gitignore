@@ -1,0 +1,9 @@
+# Secrets
+.env
+
+# His papers and this app's chats / emails / vectors (private). On Render, upload legal.db in Settings.
+data/
+
+__pycache__/
+*.pyc
+testing/_run/

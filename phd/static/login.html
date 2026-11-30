@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<title>PhD Advisor - Log in</title>
+<link rel="icon" href="static/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="static/style.css">
+</head>
+<body>
+<main class="login-page">
+  <form class="login-card" id="form" autocomplete="on">
+    <svg class="mark" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12 16 6l13 6-13 6z"/><path d="M8 14.5V21c0 2 3.6 4 8 4s8-2 8-4v-6.5M29 12v7"/></svg>
+    <h1>PhD Advisor</h1>
+    <p>Private research partner for Dr. Aziz's PhD and his library.</p>
+    <label for="username">User name</label>
+    <input class="field" id="username" name="username" autocomplete="username" autocapitalize="none" spellcheck="false" required>
+    <label for="password">Password</label>
+    <input class="field" id="password" name="password" type="password" autocomplete="current-password" required>
+    <button class="btn primary" id="go" type="submit">Log in</button>
+    <div class="error" id="error" role="alert"></div>
+    <div class="foot">This device stays logged in for about 6 months.</div>
+  </form>
+</main>
+<script src="static/login.js"></script>
+</body>
+</html>

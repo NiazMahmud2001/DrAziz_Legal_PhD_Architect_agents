@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<title>PhD Advisor</title>
+<link rel="icon" href="static/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="static/style.css">
+</head>
+<body>
+<div class="app">
+  <header class="top">
+    <button class="btn ghost icon-only menu-btn" id="menuBtn" aria-label="Chats"></button>
+    <a class="btn ghost hub-link hidden" id="hubLink" href="#" title="Back to all his agents">← All agents</a>
+    <div class="brand">
+      <svg class="mark" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12 16 6l13 6-13 6z"/><path d="M8 14.5V21c0 2 3.6 4 8 4s8-2 8-4v-6.5M29 12v7"/></svg>
+      <div><b>PhD Advisor</b><br><span id="ownerLine">Dr. Aziz</span></div>
+    </div>
+    <nav class="tabs" id="tabs">
+      <a href="#ask" data-view="ask"></a>
+      <a href="#library" data-view="library"></a>
+      <a href="#themes" data-view="themes"></a>
+      <a href="#lectures" data-view="lectures"></a>
+      <a href="#settings" data-view="settings"></a>
+    </nav>
+  </header>
+
+  <div class="body">
+    <!-- Ask -->
+    <section class="view" id="view-ask">
+      <aside class="side" id="side">
+        <button class="btn primary new" id="newChat"></button>
+        <div class="chat-list" id="chatList"></div>
+      </aside>
+      <div class="convo">
+        <div class="scroll" id="scroll"><div class="thread" id="thread"></div></div>
+        <div class="composer">
+          <div class="box" id="composerBox">
+            <div class="attach-list hidden" id="attachList"></div>
+            <textarea id="question" rows="1" dir="auto" placeholder="Ask a question in English or Arabic"></textarea>
+            <div class="row">
+              <button class="btn ghost icon-only" id="attachBtn" type="button" aria-label="Attach files" title="Attach files to this question: PDF, Word, pictures or text (up to 8 files). To keep a paper for good, upload it in the Library."></button>
+              <input type="file" id="fileInput" class="hidden" multiple accept=".pdf,.docx,.png,.jpg,.jpeg,.webp,.gif,.txt,.md,.csv,.eml">
+              <button class="toggle" id="webToggle" type="button" title="Let the AI search the web for public knowledge (theories, cases, reports). His own texts and names are never searched."></button>
+              <span class="grow"></span>
+              <button class="btn primary" id="send" type="button"></button>
+              <button class="btn danger hidden" id="stop" type="button"></button>
+            </div>
+          </div>
+          <div class="note">A research partner: check every source before you use it in your work.</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Library -->
+    <section class="view hidden" id="view-library">
+      <div class="page"><div class="page-inner">
+        <h2>Library</h2>
+        <p class="lead" id="libLead">His PhD files, scanned books, newspaper articles, X posts and Instagram captions, page by page, with the English next to the original.</p>
+        <form class="toolbar" id="libSearchForm">
+          <input class="field" id="libQuery" type="search" dir="auto" placeholder="Find words in the papers, in Arabic or English (free, no AI)">
+          <button class="btn primary" type="submit">Search</button>
+          <button class="btn hidden" id="libClear" type="button">Clear</button>
+        </form>
+        <div class="toolbar hidden" id="paperBar">
+          <select class="field" id="paperCollection" title="Where the new files go">
+            <option value="PhD files">PhD file (gets an English version)</option>
+            <option value="Books">Book (read in its own language)</option>
+          </select>
+          <input class="field" id="paperFolder" type="text" dir="auto" maxlength="120" placeholder="Folder (optional), e.g. Chapter 2 or Nation branding">
+          <label class="btn primary" id="paperPick">Upload files<input type="file" id="paperFile" multiple accept=".pdf,.docx,.pptx,.xlsx,.xlsm,.xls,.txt,.csv,.md,.jpg,.jpeg,.png,.tif,.tiff,.webp,.bmp,.gif" class="hidden"></label>
+        </div>
+        <div id="paperList"></div>
+        <div id="libResults"></div>
+        <div id="libFolders"></div>
+      </div></div>
+    </section>
+
+    <!-- Themes (built with him in the chat) -->
+    <section class="view hidden" id="view-themes">
+      <div class="page"><div class="page-inner" id="themesBody"></div></div>
+    </section>
+
+    <!-- Lectures -->
+    <section class="view hidden" id="view-lectures">
+      <div class="page"><div class="page-inner" id="lecturesBody"></div></div>
+    </section>
+
+    <!-- Settings -->
+    <section class="view hidden" id="view-settings">
+      <div class="page"><div class="page-inner" id="settingsBody"></div></div>
+    </section>
+
+    <div class="scrim" id="scrim"></div>
+    <aside class="drawer hidden" id="drawer" aria-label="Source">
+      <div class="drawer-head" id="drawerHead"></div>
+      <div class="drawer-body" id="drawerBody"></div>
+    </aside>
+  </div>
+</div>
+<script src="static/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,46 @@
+# Render Blueprint for Dr. Aziz's PhD Advisor.
+# Starter plan (always on) in Singapore, with a disk at /var/data for phd.db, the uploaded papers, chats and vectors.
+# The disk: phd.db is small for the PhD files; every scanned book adds a few MB of text, and each uploaded paper
+# keeps its file - 3 GB is plenty for years (watch it on /admin).
+services:
+  - type: web
+    name: phd-advisor
+    runtime: python
+    plan: starter
+    region: singapore
+    buildCommand: pip install -r requirements.txt
+    startCommand: python app.py
+    healthCheckPath: /healthz
+    disk:
+      name: phd-data
+      mountPath: /var/data
+      sizeGB: 3
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.14.0
+      - key: DATA_DIR
+        value: /var/data
+      - key: OPEN_BROWSER
+        value: "false"
+      - key: APP_TIMEZONE
+        value: Asia/Dubai
+      - key: APP_USERNAME
+        sync: false
+      - key: APP_PASSWORD
+        sync: false
+      - key: SECRET_KEY              # signs the 6-month login cookie
+        generateValue: true
+      - key: LOGIN_DAYS
+        value: "180"
+      - key: ADMIN_USERNAME          # /admin: disk space
+        sync: false
+      - key: ADMIN_PASSWORD
+        sync: false
+      - key: OPENAI_API_KEY
+        sync: false
+      - key: OPENAI_MODEL
+        value: gpt-6-luna
+      - key: OPENAI_REASONING_EFFORT
+        value: medium
+      - key: WEB_SEARCH
+        value: "true"

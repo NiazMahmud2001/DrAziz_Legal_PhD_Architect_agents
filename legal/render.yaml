@@ -1,0 +1,45 @@
+# Render Blueprint for Dr. Aziz's Legal Advisor.
+# Starter plan (always on) in Singapore - the same region and workspace as the email assistant, so the two
+# talk over Render's private network - with a 1 GB disk at /var/data for legal.db, chats, emails and vectors.
+services:
+  - type: web
+    name: legal-advisor
+    runtime: python
+    plan: starter
+    region: singapore
+    buildCommand: pip install -r requirements.txt
+    startCommand: python app.py
+    healthCheckPath: /healthz
+    disk:
+      name: legal-data
+      mountPath: /var/data
+      sizeGB: 1
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.14.0
+      - key: DATA_DIR
+        value: /var/data
+      - key: OPEN_BROWSER
+        value: "false"
+      - key: APP_TIMEZONE
+        value: Asia/Dubai
+      - key: APP_USERNAME
+        sync: false
+      - key: APP_PASSWORD
+        sync: false
+      - key: SECRET_KEY              # signs the 6-month login cookie
+        generateValue: true
+      - key: LOGIN_DAYS
+        value: "180"
+      - key: OPENAI_API_KEY
+        sync: false
+      - key: OPENAI_MODEL
+        value: gpt-6-luna
+      - key: OPENAI_REASONING_EFFORT
+        value: low
+      - key: WEB_SEARCH
+        value: "true"
+      - key: EMAIL_API_URL           # the email assistant on Render's private network
+        value: http://dr-email-assistant:10000
+      - key: EMAIL_API_KEY           # ea_legal_... from: python email_data.py new-legal-key
+        sync: false

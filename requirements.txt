@@ -1,0 +1,10 @@
+# One service: the hub + the agents (legal/, phd/) - everything they need
+fastapi==0.139.0
+uvicorn==0.51.0
+httpx==0.28.1
+numpy==2.3.5
+python-dotenv==1.2.1
+pydantic==2.12.4
+pymupdf==1.28.2
+openpyxl==3.1.5
+xlrd==2.0.2

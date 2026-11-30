@@ -1,0 +1,48 @@
+# Dr. Aziz Agents: ONE web service (Starter, 512 MB RAM, $7/month) with the hub, the Legal agent and the PhD
+# agent, one 2 GB disk ($0.50/month). Measured: about 235 MB for the 3 programs; the papers and the search
+# vectors are read from the disk, not kept in RAM. If Metrics -> Memory nears 512 MB: plan: standard (2 GB, $25).
+# Render -> New -> Blueprint -> this repository. Then fill in the secrets under Environment (sync: false ones).
+services:
+  - type: web
+    name: dr-aziz-agents
+    runtime: python
+    plan: starter            # new name 0.5c-512mb; standard = 1c-2g
+    region: singapore
+    buildCommand: pip install -r requirements.txt
+    startCommand: python run_all.py
+    healthCheckPath: /healthz
+    disk:
+      name: data
+      mountPath: /var/data
+      sizeGB: 2                # can be made bigger later, never smaller
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.7
+      - key: MALLOC_ARENA_MAX  # Python with threads: keeps the memory from slowly growing
+        value: "2"
+      - key: DATA_DIR
+        value: /var/data
+      - key: APP_TIMEZONE
+        value: Asia/Dubai
+      - key: SECRET_KEY
+        generateValue: true
+      - key: HUB_USERNAME
+        sync: false
+      - key: HUB_PASSWORD
+        sync: false
+      - key: APP_USERNAME
+        sync: false
+      - key: APP_PASSWORD
+        sync: false
+      - key: ADMIN_USERNAME
+        sync: false
+      - key: ADMIN_PASSWORD
+        sync: false
+      - key: OPENAI_API_KEY
+        sync: false
+      - key: OPENAI_MODEL
+        value: gpt-6-luna
+      - key: EMAIL_API_URL
+        sync: false
+      - key: EMAIL_API_KEY
+        sync: false

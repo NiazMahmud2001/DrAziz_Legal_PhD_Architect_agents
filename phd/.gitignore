@@ -1,0 +1,9 @@
+# Secrets
+.env
+
+# His papers and this app's chats / uploads / vectors (private). On Render, upload phd.db in Settings.
+data/
+
+__pycache__/
+*.pyc
+testing/_run/

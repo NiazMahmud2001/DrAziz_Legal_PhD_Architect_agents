@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<title>Legal Advisor - System manager</title>
+<link rel="icon" href="static/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="static/style.css">
+</head>
+<body>
+<main class="login-page" id="loginBox">
+  <form class="login-card" id="form" autocomplete="on">
+    <h1>System manager</h1>
+    <p>Legal Advisor - the legal database and the disk. For the developer only, not Dr. Aziz's login.</p>
+    <label for="username">Admin user name</label>
+    <input class="field" id="username" name="username" autocomplete="username" autocapitalize="none" spellcheck="false" required>
+    <label for="password">Admin password</label>
+    <input class="field" id="password" name="password" type="password" autocomplete="current-password" required>
+    <button class="btn primary" id="go" type="submit">Log in</button>
+    <div class="error" id="error" role="alert"></div>
+  </form>
+</main>
+<main class="admin hidden" id="adminBox">
+  <div class="admin-head">
+    <h2>System manager <span class="muted small">Legal Advisor</span></h2>
+    <span class="grow"></span>
+    <a class="btn" href="./">Open the app</a>
+    <button class="btn" id="reload" type="button">Refresh</button>
+    <button class="btn" id="logout" type="button">Log out</button>
+  </div>
+  <div class="panel">
+    <h3>Legal database (legal.db)</h3>
+    <p class="small" id="dbInfo"></p>
+    <ol class="small howto">
+      <li>On the PC, in <code>other Code</code>: <code>python legal_ingest.py run</code> reads new or changed files of <code>C Lawyer identity - legal files</code> into <code>data\legal.db</code>.</li>
+      <li>Upload that <code>legal.db</code> here (or a <code>legal.db.gz</code>, smaller). It is checked first, then it replaces the old one. Chats, emails and the papers he uploaded stay.</li>
+    </ol>
+    <div class="actions"><label class="btn primary">Upload legal.db / .gz<input type="file" id="dbFile" accept=".db,.gz,.sqlite,application/octet-stream,application/gzip" class="hidden"></label></div>
+    <div class="progress hidden" id="dbProg"><div></div></div>
+    <p class="small" id="dbMsg" role="status"></p>
+  </div>
+  <div class="panel">
+    <h3>Disk</h3>
+    <div id="disk"></div>
+  </div>
+  <div class="panel">
+    <h3>What this agent keeps</h3>
+    <table class="log space"><thead><tr><th>What</th><th>Size</th><th></th></tr></thead><tbody id="rows"></tbody></table>
+    <p class="small muted" id="where"></p>
+  </div>
+</main>
+<script src="static/admin.js"></script>
+</body>
+</html>

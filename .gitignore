@@ -1,0 +1,11 @@
+# Secrets
+.env
+**/.env
+
+# His papers, chats, uploads (private) - they live on the Render disk
+data/
+**/data/
+
+__pycache__/
+*.pyc
+**/testing/_run/
