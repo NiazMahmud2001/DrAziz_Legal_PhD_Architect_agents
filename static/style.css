@@ -71,6 +71,11 @@ a.card:hover { transform: translateY(-2px); box-shadow: 0 10px 28px rgba(16, 24,
              background: var(--panel); color: var(--accent); font-weight: 600; font-size: 14.5px; text-decoration: none; }
 .card .ext:hover { background: var(--soft); }
 .card .ext:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+/* "opens in Chrome" note under the buttons (no Chrome on the iPad, or a Mac / PC browser that cannot start Chrome) */
+.card .ext-note { margin-top: 4px; padding: 10px 12px; border-radius: 8px; background: var(--warn-bg); color: var(--warn); font-size: 13.5px; }
+.card .ext-note .url { display: block; margin-top: 4px; color: var(--text); font-weight: 600; overflow-wrap: anywhere; user-select: all; }
+.card .ext-note .row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+.card .ext-note .btn { font-size: 13.5px; padding: 6px 12px; }
 .note { max-width: 1040px; margin: 0 auto 18px; text-align: center; color: var(--warn); background: var(--warn-bg); border-radius: 8px; padding: 9px 12px; font-size: 14px; }
 .hidden { display: none !important; }
 @media (max-width: 520px) { .hub h1 { margin-top: 24px; } .card { min-height: 0; } }

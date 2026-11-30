@@ -10,6 +10,8 @@ const ICONS = {
   left: '<path d="M15 6l-6 6 6 6"/>',
   right: '<path d="M9 6l6 6-6 6"/>',
   menu: '<path d="M4 7h16M4 12h16M4 17h16"/>',
+  panel: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16M14 10l-2 2 2 2"/>',
+  panelOpen: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16M13 10l2 2-2 2"/>',
   copy: '<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/>',
   trash: '<path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/>',
   edit: '<path d="M4 20h4L19 9l-4-4L4 16v4z"/>',
@@ -231,10 +233,18 @@ function setupStatic() {
     a.innerHTML = `${icon(ic)}<span class="lbl">${text}</span>`;
   });
   $("#menuBtn").innerHTML = icon("menu");
+  $("#sideHide").innerHTML = icon("panel");
+  $("#sideShow").innerHTML = `${icon("panelOpen")} Chats`;
   $("#newChat").innerHTML = `${icon("plus")} New question`;
   $("#send").innerHTML = `${icon("send")} Ask`;
   $("#stop").innerHTML = `${icon("stop")} Stop`;
   $("#attachBtn").innerHTML = icon("clip");
+}
+
+/* The chats panel: slid away (more room for the answer) or shown. Remembered on this device. */
+function setSide(closed, save = true) {
+  document.body.classList.toggle("side-closed", !!closed);
+  if (save) { try { localStorage.setItem("phd-side", closed ? "closed" : "open"); } catch (_) { /* private mode */ } }
 }
 
 function renderWeb() {
@@ -254,6 +264,7 @@ async function boot() {
   S.web = !!S.me.web_default;
   try { const saved = localStorage.getItem("phd-web"); if (saved !== null) S.web = saved === "1"; } catch (_) { /* private mode */ }
   renderWeb();
+  try { setSide(localStorage.getItem("phd-side") === "closed", false); } catch (_) { /* private mode */ }
   $("#ownerLine").textContent = `for ${S.me.owner}`;
   if (S.me.hub) { $("#hubLink").href = S.me.hub + "/"; $("#hubLink").classList.remove("hidden"); }
   await loadChats();
@@ -267,6 +278,7 @@ function route() {
   document.querySelectorAll(".view").forEach((v) => v.classList.toggle("hidden", v.id !== "view-" + S.view));
   document.querySelectorAll("#tabs a").forEach((a) => a.classList.toggle("on", a.dataset.view === S.view));
   $("#menuBtn").classList.toggle("hidden", S.view !== "ask");
+  $("#sideShow").classList.toggle("hidden", S.view !== "ask");
   $("#side").classList.remove("open");
   if (S.view === "ask") renderThread();
   if (S.view === "library") loadLibrary();
@@ -883,6 +895,8 @@ function bind() {
   window.addEventListener("hashchange", route);
   $("#newChat").addEventListener("click", newChat);
   $("#menuBtn").addEventListener("click", () => $("#side").classList.toggle("open"));
+  $("#sideHide").addEventListener("click", () => setSide(true));
+  $("#sideShow").addEventListener("click", () => setSide(false));
   $("#scrim").addEventListener("click", () => { closeDrawer(); $("#side").classList.remove("open"); });
   $("#send").addEventListener("click", () => ask());
   $("#stop").addEventListener("click", () => S.ctrl && S.ctrl.abort());

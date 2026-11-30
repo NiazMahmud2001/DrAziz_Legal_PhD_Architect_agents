@@ -207,12 +207,14 @@ try:
 
     ok(ready == {"legal": True, "phd": True, "architect": False}, f"the cards: {ready}")
     arch = next(a for a in me["agents"] if a["key"] == "architect")
-    ok(arch["links"] == [{"label": "Planner 5D", "url": "https://planner5d.com/"}]
+    ok(arch["links"] == [{"label": "Planner 5D", "url": "https://planner5d.com/", "browser": "chrome"}]
        and all(not a["links"] for a in me["agents"] if a["key"] != "architect"),
-       "the Architect card has the Planner 5D button (only that card)")
+       "the Architect card has the Planner 5D button, set to Google Chrome (only that card)")
     js = c.get("/static/hub.js").text
     ok('target="_blank"' in js and 'rel="noopener noreferrer"' in js and "window.open(" in js and "win.opener = null" in js,
        "an outside website opens in a new window, never in the hub's own window")
+    ok('"googlechromes://"' in js and "package=com.android.chrome" in js and "S.browser_fallback_url" in js,
+       "Planner 5D opens in the Chrome app on iPhone / iPad (googlechromes://) and Android (intent)")
 
     ok("Dr. Aziz Agents" in c.get("/").text and c.get("/static/hub.js").status_code == 200, "the hub page")
 

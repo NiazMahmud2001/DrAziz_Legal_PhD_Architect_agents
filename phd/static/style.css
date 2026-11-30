@@ -388,6 +388,22 @@ table.log td:first-child { white-space: nowrap; color: var(--ink-3); }
   .tabs a { padding: 0 7px; }
   .composer .row .btn { padding: 6px 10px; }
 }
+/* ---------- the chats panel slides away for more room, and back (button in its head / in the top bar) ---------- */
+.side { transition: margin-left .22s ease, visibility .22s; }
+.side-head { display: flex; align-items: center; gap: 6px; margin: 16px 10px 10px 14px; }
+.side-head .new { flex: 1; margin: 0; }
+.side-head .side-hide { flex: none; }
+.top .side-show { display: none; }
+body.side-closed .top .side-show { display: inline-flex; }
+body.side-closed #view-ask .side { margin-left: -273px; visibility: hidden; }
+body.side-closed .thread, body.side-closed .composer .box, body.side-closed .composer .note { max-width: 1080px; }
+/* answer tables: a word is never cut in the middle (the column takes the room it needs; a wide table scrolls) */
+.md th, .md td { overflow-wrap: normal; word-break: normal; }
+@media (max-width: 860px) {            /* phone / iPad upright: the ☰ button opens the chats over the page */
+  .side-head .side-hide, .top .side-show { display: none !important; }
+  body.side-closed #view-ask .side { margin-left: 0; visibility: visible; }
+}
+
 @media print {
   .top, .side, .composer, .drawer, .foot-row .btn { display: none !important; }
   .app, .body, .view, .convo, .scroll { display: block; height: auto; overflow: visible; }

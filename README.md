@@ -44,7 +44,7 @@ How a setting is written in it:
 
 There are no `.env` files inside `legal\` or `phd\`. Still to fill in: `ADMIN_USERNAME` / `ADMIN_PASSWORD` (the `/legal/admin` and `/phd/admin` login). An empty `LEGAL__X` / `PHD__X` line does not wipe the plain `X`.
 
-**On Render:** Environment → **Add from .env** → paste the file **without** its last block ("PC only").
+**On Render:** Environment → **Add from .env** → paste the file **without** its last block ("PC only") and **without** the lines `DATA_DIR=`, `PORT=`, `OPEN_BROWSER=` and `SECRET_KEY=`. On the PC `DATA_DIR` is empty and `PORT` is 8000; on Render, `render.yaml` sets `DATA_DIR=/var/data` (the disk), Render gives the port, and Render made its own `SECRET_KEY`. An empty `DATA_DIR` there would put the data on the temporary disk, which is wiped at every deploy.
 
 Fill `.env`: `HUB_USERNAME` / `HUB_PASSWORD` (his login), `SECRET_KEY` (the `new-secret` line), `APP_USERNAME` / `APP_PASSWORD`, `ADMIN_USERNAME` / `ADMIN_PASSWORD`, `OPENAI_API_KEY`, and for the Legal agent `EMAIL_API_URL` / `EMAIL_API_KEY`. Then open http://127.0.0.1:8000.
 

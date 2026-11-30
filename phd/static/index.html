@@ -12,6 +12,7 @@
 <div class="app">
   <header class="top">
     <button class="btn ghost icon-only menu-btn" id="menuBtn" aria-label="Chats"></button>
+    <button class="btn ghost side-show" id="sideShow" type="button" aria-label="Show the chats" title="Show the chats again"></button>
     <a class="btn ghost hub-link hidden" id="hubLink" href="#" title="Back to all his agents">← All agents</a>
     <div class="brand">
       <svg class="mark" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12 16 6l13 6-13 6z"/><path d="M8 14.5V21c0 2 3.6 4 8 4s8-2 8-4v-6.5M29 12v7"/></svg>
@@ -30,7 +31,10 @@
     <!-- Ask -->
     <section class="view" id="view-ask">
       <aside class="side" id="side">
-        <button class="btn primary new" id="newChat"></button>
+        <div class="side-head">
+          <button class="btn primary new" id="newChat"></button>
+          <button class="btn ghost icon-only side-hide" id="sideHide" type="button" aria-label="Hide the chats" title="Hide the chats: more room for the answer"></button>
+        </div>
         <div class="chat-list" id="chatList"></div>
       </aside>
       <div class="convo">

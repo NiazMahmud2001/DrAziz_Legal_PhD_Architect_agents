@@ -44,6 +44,9 @@ def _web_link(name, default):
 
 # Planner 5D: the Architect card's button opens it in its own window (he plans and sees the 3D there)
 PLANNER5D_URL = _web_link("PLANNER5D_URL", "https://planner5d.com/")
+# ... in GOOGLE CHROME (default "chrome"), also when the hub is open in Safari: iPhone / iPad and Android open the
+# Chrome app; Windows / Mac in another browser get a note to copy the link into Chrome. "any" = the browser he is in.
+PLANNER5D_BROWSER = "any" if _text("PLANNER5D_BROWSER", "chrome").lower() == "any" else "chrome"
 
 # --- The agents. Each one: its address (/legal - this hub forwards it to the agent's inside port) and the secret it
 # shares with this hub (its SSO_SECRET). An agent without an address is shown as "coming soon". "links": outside
@@ -61,7 +64,7 @@ AGENTS = [
      "about": "Sketch to plan, 3D and interior: his architecture studio.",
      "icon": "architect", "url": _text("ARCHITECT_URL").rstrip("/"), "secret": _text("ARCHITECT_SSO_SECRET"),
      "port": _number("ARCHITECT_PORT", 0, int),
-     "links": [{"label": "Planner 5D", "url": PLANNER5D_URL}]},
+     "links": [{"label": "Planner 5D", "url": PLANNER5D_URL, "browser": PLANNER5D_BROWSER}]},
 ]
 SSO_SECONDS = 60                                           # a link into an agent works this long, once
 
