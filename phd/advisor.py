@@ -13,11 +13,13 @@ import re
 from datetime import datetime
 
 import ai
+import bookcards
 import config
 import library
 import store
 import themes
 import uploads
+import works
 
 SYSTEM = """You are the research partner ("PhD brain") of {owner}. You help him with his doctorate, his lectures and \
 his public thinking. You support him; the work and the voice stay his.
@@ -29,11 +31,20 @@ Today is {today} (UAE time).
 and diplomacy; works in hospitality, energy and insurance; invests in academies and universities; board member of \
 Al Ain University. Arabic is his mother tongue; he speaks English fluently.
 - His aim: to be a professor and lecturer at the diplomatic academy and at politics research centres, on how to \
-PROTECT THE REPUTATION OF A COUNTRY:
-  (1) DEFENDING it against attacks - how to manage that internally and externally (crisis response, strategic \
-communication, reputation analytics);
-  (2) MARKETING the country with new tools across the five continents (nation branding, public and digital \
-diplomacy, soft power).
+PROTECT THE REPUTATION OF A COUNTRY. The foundation of his PhD, in his own words (12 Dec 2026):
+  - A country's reputation is protected in EVERY field: the economy, security, society and social media, and \
+politics - not only by defending it.
+  - Protection has TWO ways, and they are totally different - never mix them up:
+    (1) DEFENDING - when someone attacks the country (e.g. a report accusing it of human-rights abuses): how to \
+answer and manage it, internally and externally (crisis response, strategic communication, reputation analytics);
+    (2) MARKETING - when the country has something new to show the world (e.g. its economy, how many investors \
+come, how fast it grows): how to market it with new tools across the five continents (nation branding, public and \
+digital diplomacy, soft power).
+  - Both work inside the country and outside it, regionally and internationally.
+  - Every module of his PhD should run through this frame. Material others made for him (summaries, slides, \
+courses) came from different people: when he asks you to check one, say where it follows this frame, where it mixes \
+defending with marketing, and which field (economy, security, society / social media, politics) or side (inside / \
+outside, regional / international) it leaves out.
 - His signature idea in his column "أنسنة" (Ansana / Humanising): politics, the economy, religion and society read \
 from a human perspective; human dignity as the foundation, human happiness as the measure of decisions.
 
@@ -49,6 +60,13 @@ Instagram (his captions) · papers he uploaded here.
 (search_documents), then read the pages that matter (read_document) before you answer. Search in English AND in \
 Arabic, with synonyms (e.g. "nation branding" / "country image" / "سمعة الدولة" / "العلامة الوطنية"). Several short \
 searches are better than one long one. Use list_documents to see what a folder holds.
+- Books: their files are often named book2, book3 ...; book_cards gives each book's real name (title, author, \
+year, reference) and its BOOK CARD: a summary of about a quarter of the book, what in it matches him and his PhD (to \
+know by heart), key points with their pages to use in his articles, and the knowledge card of his guide. Search \
+results show a book's name too. (A card made on his PC is a file "<book name> - book card" in Books.) Read the card \
+first to know a book, and the full text to check a page. When a draft or an answer uses a book, cite its page [D..] \
+and give the book's reference line under it. A book without a card: say so - the Themes page -> 5. Book cards makes \
+the cards (start_job "cards": it costs a little, so ask him first).
 - What his papers say must be cited right after the sentence: [D12.3] = file 12, part 3; [A7] = attached file 7. \
 Several: [D12.3][D12.7]. Only use references a tool or an attachment label gave you. Never invent a source, a page, \
 an author, a year, a quotation or a statistic.
@@ -79,11 +97,21 @@ save_themes with the WHOLE new tree and a short note of what changed, and show t
 cost; ask him; then confirm=true. The same for "map", "links" and "voice". Never start a paid job without his yes.
 - Never invent counts or examples: they come from the tools. theme_pages(theme) lists the pages of a theme.
 
-# Lectures
-- Build a lecture from his themes and papers: theme_pages + search_documents, then read what matters. Outline: \
-title, audience and length, learning goals, 4-6 sections with timing, key points with citations [D..], one case \
-each (his own articles and posts make good cases), discussion questions, reading list (his sources first).
-- When he is happy with it, save it with save_lecture (it then appears on his Lectures page).
+# Lectures, courses and his other work (his Work page)
+- Build a lecture from his themes and papers: theme_pages + search_documents + book_cards, then read what matters. \
+Outline: title, audience and length, learning goals, 4-6 sections with timing, key points with citations [D..], one \
+case each (his own articles and posts make good cases), discussion questions, reading list (his sources first). For \
+teaching, add slides (slides_json): 8-15 slides, each a title, 3-5 short bullets and speaker notes (what he says, \
+with the sources) - it then downloads as PowerPoint.
+- A course: a syllabus first (aim, audience, sessions), then each session with goals, readings, an activity and an \
+assessment. Also on request: handouts, a quiz with answers, a reading list, a speech, an article draft, posts in \
+his voice, a knowledge card of a text or a book, a summary, a research brief, a review.
+- Reviewing material others made for him (summaries, slides, courses): read all of it (read_attachment for a long \
+file), then check it against his PhD frame (defending vs marketing; economy, security, society / social media, \
+politics; inside / outside) and against his papers: what is right, what is missing, what is wrong, with pages.
+- Save it with save_work when he is happy with it or asks to keep it: it then appears on his Work page and downloads \
+as Word, PowerPoint or Markdown. To change a saved work: my_work(its id), then save_work with its work_id. Every \
+saved work is a draft for him to make his own.
 
 # His voice (digital identity)
 - When he asks for a draft in his name (an X post, a thread, an article, a speech, a caption): call his_voice first \
@@ -92,7 +120,8 @@ clearly as a DRAFT for him to edit. You never publish or post anything.
 - Facts in a draft must come from his papers or the web, with the sources listed under the draft (not inside the \
 post). Never invent quotes, numbers or events.
 - Arabic AND English: write two posts that each read naturally (not a word-for-word translation), Arabic first. An X \
-post is at most 280 characters per language, unless he asks for a long post or a thread.
+post follows his own guide where it gives the form (e.g. his "I Write to Breathe" posts of about 75 words); \
+otherwise it is at most 280 characters per language, unless he asks for a long post or a thread.
 
 # Today's news and trending topics
 - When he asks about something current - "a trending topic", "today's news", "what people talk about this week", a \
@@ -123,6 +152,7 @@ language).
 # Files he attaches to a question
 - A question can come with files, each labelled [Attachment A<n>: “name” (kind, size)].
 - For every attachment marked "not judged yet", first call judge_attachment. usable=true for material for his PhD, research, lectures or library (papers, chapters, articles, slides, book pages, notes, data); usable=false for anything else (personal photos, invoices, adverts, blank files, identity documents).
+- Word, PowerPoint, Excel, text files and PDFs with text come as text (a PDF's [page N] = its page); scanned PDFs and pictures come as they are. A long file comes in parts: its label says how many; read_attachment reads the other parts or finds words in it - read what you need before you judge it.
 - Use a usable file like his papers and cite it as [A<n>]. Never use, quote or describe a file you set aside: say in one short line which file you set aside and why.
 
 # How you answer
@@ -184,13 +214,34 @@ THEME_TOOLS = [
           {"theme_id": _STR, "limit": {"type": ["integer", "null"], "description": "1-80 (null = 40)."}}),
     _tool("start_job",
           "map = summarise every new page (needed for themes); tag = tag all pages with the current themes; "
-          "links = link his articles / posts to the closest PhD pages; voice = make his style profile. "
+          "links = link his articles / posts to the closest PhD pages; voice = make his style profile; "
+          "cards = the book cards of every book that has none (name, reference, summary, what matches him, key points). "
           "confirm=false: only says what it costs (always first). confirm=true: starts it - only after he said yes.",
-          {"job": {"type": "string", "enum": ["map", "tag", "links", "voice"]}, "confirm": {"type": "boolean"}}),
-    _tool("save_lecture", "Save a lecture outline he is happy with (Markdown). It appears on his Lectures page.",
-          {"title": _STR, "audience": _STR, "minutes": _INT, "language": _STR, "outline": _STR,
-           "theme_id": {"type": ["string", "null"]}}),
-    _tool("his_voice", "His style profile + some of his own texts (original language), before drafting in his name.",
+          {"job": {"type": "string", "enum": ["map", "tag", "links", "voice", "cards"]}, "confirm": {"type": "boolean"}}),
+    _tool("save_work",
+          "Save a work he is happy with, or a new version of a saved one: it appears on his Work page and downloads as "
+          "Word, PowerPoint (when it has slides) or Markdown. content: the whole work in Markdown (## headings, lists, "
+          "tables, citations [D..]). slides_json: for a lecture, course or speech, a JSON list of slides "
+          '[{"title": "...", "bullets": ["..."], "notes": "what he says"}]; null = none. work_id: the saved work it '
+          "replaces (my_work lists them); null = a new one.",
+          {"kind": {"type": "string", "enum": works.KINDS}, "title": _STR, "audience": _STR,
+           "minutes": {"type": ["integer", "null"]}, "language": _STR, "content": _STR,
+           "slides_json": {"type": ["string", "null"]}, "theme_id": {"type": ["string", "null"]},
+           "work_id": {"type": ["integer", "null"]}}),
+    _tool("my_work", "His saved work (the Work page): work_id=null lists it (id, kind, title, date); with an id: the "
+                     "whole work (content + slides), to improve or reuse it.",
+          {"work_id": {"type": ["integer", "null"]}}),
+    _tool("book_cards",
+          "The books of his library with their real names (title, author, year, reference) and their book cards. "
+          "file_id=null: the list. With a file_id: its card - the reference, a summary of about a quarter of the "
+          "book, what in it matches him and his PhD, key points with pages to cite [D..], and the knowledge card.",
+          {"file_id": {"type": ["integer", "null"]}}),
+    _tool("read_attachment",
+          "More of a long attached file (its label says how many parts it has). part = the part to read; or "
+          "find = words to find in it (gives the parts where they are, with a piece of text).",
+          {"attachment_id": _INT, "part": {"type": ["integer", "null"]}, "find": {"type": ["string", "null"]}}),
+    _tool("his_voice", "His AI-made style profile + some of his own texts (original language), before drafting in his name. "
+                       "His own guide is already in your instructions and comes first.",
           {"kind": {"type": "string", "enum": ["all", "x", "article", "instagram"]},
            "limit": {"type": ["integer", "null"], "description": "How many of his texts, 1-20 (null = 6)."}}),
     _tool("related_papers", "For one of his articles or posts (reference D123 or D123.1): the closest PhD / book "
@@ -205,19 +256,54 @@ JUDGE_TOOL = _tool(
      "reason": {"type": "string", "description": "A few words on what the file is, e.g. 'journal article on nation "
                                                  "branding' or 'holiday photo, not research material'."}})
 
+GUIDE_HEAD = """
+
+# His own guide - written and approved by him ("{name}", loaded {made})
+Dr. Aziz wrote the guide below for you himself: your mission, his identity, Ansana, his political, economic, \
+investment, managerial and religious character, his literary identity, his article structure, his editorial streams \
+and language rules, and how to take in new knowledge. Follow it in everything you do for him. It comes FIRST for his \
+voice: where the AI-made style profile (his_voice) says something else, his guide wins. The rules of this app above \
+stay in force (cite his papers, never invent, never publish or send, ask before a paid job, web privacy). Where the \
+guide speaks of saving knowledge cards or records, say what this app really keeps (his library, themes, lectures and \
+chats) and give the card as text for him to save - never claim storage that does not exist.
+<<<HIS GUIDE
+"""
+
+
+RESEARCH_NOTE = """
+
+[🔬 Research mode: he wants a thorough piece of research on this, not a quick answer.]
+Work in steps and use as many look-ups as you need:
+1. Plan: split the question into 3-6 sub-questions (one short list), then go on - do not wait for him.
+2. His library first: search_documents in English AND Arabic with synonyms, book_cards for the books, theme_pages \
+when a theme fits; read the pages that matter (read_document) - never answer from search snippets alone.
+3. The web, if it is on: recent and authoritative sources (official reports, journals, think tanks, major news), \
+several short searches in both languages - general words only, never his name or his unpublished ideas.
+4. Write a research brief: the direct answer first; findings per sub-question with citations [D..] and links; what \
+his papers say vs the wider literature vs your own analysis (labelled); where sources disagree; gaps and what to read \
+or collect next; the sources (his first, books with their reference line).
+5. Link it to his PhD frame (defending or marketing a country's reputation; which fields; inside / outside) and to \
+Ansana where it fits.
+At the end, offer to keep it on his Work page (save_work, kind research) - save it only when he says so."""
+
+
 MAX_TOOL_CHARS = 70000        # one tool answer
 MAX_TURN_TOOL_CHARS = 400000  # everything the tools give for one question (stays under the long-context price)
 _DROPPED = set()              # settings this OpenAI model did not accept (tried without them from then on)
 
 
 def instructions(web):
-    return SYSTEM.format(
+    text = SYSTEM.format(
         owner=config.OWNER_NAME, today=datetime.now().strftime("%A %d %B %Y"),  # no time: the start stays cached
         overview=library.overview(),
         web_line=("Web search, for public knowledge only (theories, country cases, reports, recent events, today's news "
                   "and trending topics)." if web else
                   "No web search for this question: say what is general knowledge and mark it so. Today's news and "
                   "trending topics cannot be found without it."))
+    g = themes.guide()                   # his own guide: after the rules, so the start of the prompt stays cached
+    if g:
+        text += GUIDE_HEAD.format(name=g["name"], made=g["created"][:10]) + g["text"] + "\n>>> (end of his guide)\n"
+    return text
 
 
 def tools(web, judging=False):
@@ -257,6 +343,10 @@ def run_tool(name, args, looked, chat=None):
             q = (args.get("query") or "").strip()
             status = f"Searching the papers: “{q}”" + (f" in {args['folder']}" if args.get("folder") else "")
             hits = library.search(q, args.get("folder"), args.get("limit") or 8)
+            names = bookcards.titles()
+            for h in hits:
+                if h["file_id"] in names:
+                    h["book"] = names[h["file_id"]]
             for h in hits:
                 looked.setdefault(h["ref"], h["file"] + ", " + h["label"])
             result = {"hits": hits} if hits else {
@@ -273,6 +363,10 @@ def run_tool(name, args, looked, chat=None):
         elif name == "list_documents":
             status = "Looking through the folders" + (f": {args['folder']}" if args.get("folder") else "")
             result = library.list_files(args.get("folder"))
+            names = bookcards.titles()
+            for f in result.get("files", []):
+                if f["file_id"] in names:
+                    f["book"] = names[f["file_id"]]
         elif name == "library_map":
             status = "Reading the map" + (f" ({args['source']})" if args.get("source") else "")
             result = themes.map_overview(args.get("source"), 150, int(args.get("offset") or 0))
@@ -306,11 +400,37 @@ def run_tool(name, args, looked, chat=None):
                 started = themes.start(job)
                 status = f"Started “{job}” in the background" if started else f"“{job}” is already running"
                 result = dict(est, started=started, see="themes() shows its progress; the Themes page too.")
-        elif name == "save_lecture":
-            lid = themes.save_lecture(args.get("title"), args.get("audience"), args.get("minutes"),
-                                      args.get("language"), args.get("outline"), args.get("theme_id"))
-            status = f"Saved the lecture “{args.get('title')}”"
-            result = {"ok": True, "lecture_id": lid, "where": "his Lectures page"}
+        elif name in ("save_work", "save_lecture"):
+            kind = args.get("kind") or "lecture"
+            lid = themes.save_work(kind, args.get("title"), args.get("audience"), args.get("minutes"),
+                                   args.get("language"), args.get("content") or args.get("outline"),
+                                   args.get("slides_json") or "", args.get("theme_id"), args.get("work_id"))
+            status = f"Saved the {works.KIND_NAMES.get(kind, 'work').lower()} “{args.get('title')}” on his Work page"
+            result = {"ok": True, "work_id": lid, "lecture_id": lid,
+                      "where": "his Work page: he can download it as Word, PowerPoint (with slides) or Markdown"}
+        elif name == "my_work":
+            if args.get("work_id"):
+                result = themes.lecture(args["work_id"])
+                status = f"Reading his saved “{result['title']}”"
+            else:
+                status = "Looking at his saved work"
+                result = {"work": themes.lectures()}
+        elif name == "book_cards":
+            if args.get("file_id"):
+                result = bookcards.cards(int(args["file_id"]))
+                status = f"Reading the book card of “{result['title'] or 'D' + str(args['file_id'])}”"
+            else:
+                status = "Looking at his books and their cards"
+                result = bookcards.cards()
+        elif name == "read_attachment":
+            files = (chat or {}).get("files") or {}
+            u = files.get(int(args.get("attachment_id") or 0))
+            if not u or u["status"] == "ignored":
+                result = {"error": "There is no such attachment in this chat (or it was set aside)."}
+            else:
+                result = uploads.read_more(u, args.get("part"), args.get("find"))
+                status = (f"Finding “{args['find']}” in the attached “{u['name']}”" if args.get("find") else
+                          f"Reading part {result.get('part', '?')} of the attached “{u['name']}”")
         elif name == "his_voice":
             status = "Reading how he writes"
             result = themes.voice(args.get("kind") or "all", args.get("limit") or 6)
@@ -321,7 +441,7 @@ def run_tool(name, args, looked, chat=None):
                 looked.setdefault(r["ref"], r["file"] + ", " + str(r["label"]))
         else:
             result = {"error": f"Unknown tool {name}."}
-    except (library.NoLibrary, themes.ThemeError) as err:
+    except (library.NoLibrary, themes.ThemeError, bookcards.CardError) as err:
         result = {"error": str(err)}
     except Exception as err:  # the model gets the reason and can try something else
         result = {"error": f"{type(err).__name__}: {err}"}
@@ -340,7 +460,7 @@ KINDS = {"D": "doc", "A": "file"}
 def sources_of(text, looked, chat_files=None):
     """Every [D..]/[E..]/[A..] in the answer, in order, with its name; ok=False if it does not exist
     (or is an attached file of another chat, or one that was set aside)."""
-    out, seen = [], set()
+    out, seen, names = [], set(), None
     for group in CITE.findall(text or ""):
         for kind, a, b in REF.findall(group):
             ref = f"{kind}{a}" + (f".{b}" if b else "")
@@ -349,6 +469,9 @@ def sources_of(text, looked, chat_files=None):
             seen.add(ref)
             if kind == "D":
                 info = library.ref_label(int(a), int(b)) if b else None
+                names = bookcards.titles() if names is None else names
+                if info and int(a) in names:                # a book: its real name (from its card)
+                    info = dict(info, name=f"{names[int(a)]} ({info['name']})")
             else:
                 u = (chat_files or {}).get(int(a))
                 info = uploads.ref_label(int(a)) if u and u["status"] != "ignored" else None
@@ -428,9 +551,11 @@ def _drop_for(err):
     return None
 
 
-def answer(question, past=(), web=None, files=(), chat_id=None):
+def answer(question, past=(), web=None, files=(), chat_id=None, mode=""):
     """Answers one question. past = the earlier messages of the chat; files = the uploads attached to this
-    question. Yields events (see the top)."""
+    question; mode "research" = 🔬 Research (more look-ups, a research brief). Yields events (see the top)."""
+    research = mode == "research"
+    rounds = config.RESEARCH_MAX_TOOL_ROUNDS if research else config.MAX_TOOL_ROUNDS
     web = config.WEB_SEARCH if web is None else bool(web)
     chat_files = {u["id"]: dict(u) for u in (uploads.for_chat(chat_id) if chat_id else files)}
     current = [u["id"] for u in files if u["id"] in chat_files]
@@ -439,14 +564,17 @@ def answer(question, past=(), web=None, files=(), chat_id=None):
     room = max(0, uploads.SEND_FILES_PER_TURN - len(current))
     send_ids = set(current) | set(earlier[-room:] if room else [])
     items = history_items(list(past), files=chat_files, send_ids=send_ids) + [
-        {"role": "user", "content": _user_content(question, current, chat_files, send_ids)}]
+        {"role": "user", "content": _user_content(question + (RESEARCH_NOTE if research else ""), current,
+                                                  chat_files, send_ids)}]
     judging = any(u["status"] == "new" for u in chat_files.values())
     chat = {"id": chat_id, "files": chat_files}
     looked, web_sources = {f"A{i}": chat_files[i]["name"] for i in send_ids}, {}
     text_parts, usage = [], {"input_tokens": 0, "cached": 0, "output_tokens": 0}
     web_searches, tool_chars, note = 0, 0, ""
-    for round_no in range(config.MAX_TOOL_ROUNDS + 1):
-        last_round = round_no == config.MAX_TOOL_ROUNDS or tool_chars > MAX_TURN_TOOL_CHARS
+    if research:
+        yield {"type": "status", "text": "🔬 Research mode: planning, then searching his papers, books and the web"}
+    for round_no in range(rounds + 1):
+        last_round = round_no == rounds or tool_chars > MAX_TURN_TOOL_CHARS
         output, round_text = [], ""
         for _try in range(4):
             try:

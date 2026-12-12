@@ -24,7 +24,8 @@ SOURCE_DB = next((p for p in (CODE.parent / "Other Code" / "data" / "phd_files.d
                               CODE.parent / "Other Code" / "data" / "phd.db") if p.is_file()),
                  CODE.parent / "Other Code" / "data" / "phd_files.db")
 CHECKS = {"n": 0}
-OPENAI = {"requests": [], "ocr": 0, "translate": 0, "check": 0, "map": 0, "tag": 0, "voice": 0, "embed": 0}
+OPENAI = {"requests": [], "ocr": 0, "translate": 0, "check": 0, "map": 0, "tag": 0, "voice": 0, "embed": 0,
+          "cards": 0, "again": 0}
 
 
 def check(cond, what):
@@ -98,6 +99,45 @@ class FakeOpenAI(BaseHTTPRequestHandler):
 
     def _answer_plain(self, body):
         inp = body["input"]
+        if isinstance(inp, str) and "Give the book's details" in inp:          # book cards (bookcards.py)
+            OPENAI["cards"] += 1
+            return json.dumps({"title": "سمعة الدول", "subtitle": None, "authors": ["Simon Anholt"], "translator": None,
+                               "editor": None, "publisher": "Test Press", "place": "London", "year": "2010",
+                               "edition": None, "isbn": None, "language": "English",
+                               "title_english": "The Reputation of Nations"})
+        if isinstance(inp, str) and "This is part " in inp and "key_points" in inp:
+            OPENAI["cards"] += 1
+            pages = [int(x) for x in re.findall(r"^\[page (\d+)\]", inp, re.M)]
+            target = int(re.search(r"LENGTH: (\d+) words", inp).group(1))
+            again = "Your last summary" in inp
+            OPENAI["again"] += again
+            short = not again and pages[0] == 1                              # the first part: too short at first
+            points = [{"point": "A made-up point", "quote": "this sentence is not in the book at all", "page": pages[0]}]
+            if 4 in pages:                                                   # the right quote, the wrong page
+                points.append({"point": "Reputation is an asset", "quote": "Reputation is a strategic asset of the nation",
+                               "page": pages[-1]})
+            return json.dumps({"summary": " ".join(["word"] * (max(1, target // 4) if short else target)),
+                               "related": [{"idea": "Defending a country's reputation", "why": "for defending",
+                                            "pages": [pages[0], 9999]}],
+                               "key_points": points, "terms": ["reputation", "nation"]})
+        if isinstance(inp, str) and "KNOWLEDGE CARD" in inp:
+            OPENAI["cards"] += 1
+            two = ["one", "two"]
+            return json.dumps({
+                "central_idea": "Reputation is protected in every field",
+                "ten_key_ideas": [{"idea": f"Idea {i}", "pages": [4]} for i in range(1, 11)],
+                "school_and_field": "nation branding", "complete_or_summarized": "complete",
+                "phd_fit": {"defending": "answering reports", "marketing": "investors", "fields": "economy",
+                            "inside_outside": "both"},
+                "know_by_heart": [{"idea": "Reputation is protected in every field", "why": "his PhD frame",
+                                   "pages": [4, 999]}],
+                "strengths": two, "weaknesses": two, "limits": two, "overtaken_by_time": two,
+                "strongest_opposing_argument": "x", "compare_with_ansana": "x",
+                "applications": {k: "x" for k in ("political", "economic", "managerial", "investment", "religious", "human")},
+                "five_questions": two, "five_titles": two, "three_post_ideas": two, "three_proposed_quotations": two,
+                "practical_application": "x", "knowledge_comparison": "x", "research_question": "x",
+                "keywords": two, "classification": ["national reputation and media"], "what_it_adds": "x",
+                "reconsider": "x", "value": "x"})
         if isinstance(inp, str) and "reading map" in inp:
             OPENAI["map"] += 1
             refs = re.findall(r"<<<(D\d+\.\d+) \|", inp)
@@ -282,7 +322,8 @@ def main():
         check(done["type"] == "done", f"answered: {[e.get('text') for e in events if e['type'] == 'status']}")
         names = [t.get("name") or t.get("type") for t in OPENAI["requests"][0]["tools"]]
         check(names == ["search_documents", "read_document", "list_documents", "library_map", "themes", "save_themes",
-                        "restore_themes", "theme_pages", "start_job", "save_lecture", "his_voice", "related_papers"],
+                        "restore_themes", "theme_pages", "start_job", "save_work", "my_work", "book_cards",
+                        "read_attachment", "his_voice", "related_papers"],
               f"tools {names}")
         check("PhD brain" in OPENAI["requests"][0]["instructions"] and "Ansana" in OPENAI["requests"][0]["instructions"],
               "the PhD prompt")
@@ -412,6 +453,49 @@ def main():
         check(not j["error"] and "أنسنة" in v["profile"] and OPENAI["voice"] == 1, "his style profile made")
         out, _ = advisor.run_tool("his_voice", {"kind": "x", "limit": 2}, looked)
         check("profile" in out and "سمعة الدولة" in out, "his_voice: profile + his own posts (original Arabic)")
+        # --- his own guide (Themes page): with every question, and first for his voice ---------------------------
+        ins = advisor.instructions(False)
+        check("DEFENDING - when someone attacks" in ins and "MARKETING - when the country" in ins
+              and "social media" in ins and "regionally and internationally" in ins, "his PhD foundation (12 Dec)")
+        check("BOOK CARD" in ins and "# His own guide" not in ins, "the book-card rule; no guide yet")
+        check(c.put("/api/guide", content=b"x" * 300, headers={**H, "x-file-name": "guide.exe"}).status_code == 400,
+              "guide: a wrong file type is refused")
+        check(c.put("/api/guide", content=b"too short", headers={**H, "x-file-name": "g.txt"}).status_code == 400,
+              "guide: a file with almost no text is refused")
+        check(c.put("/api/guide", content=b"x" * 300, headers={"x-file-name": "g.txt"}).status_code == 403,
+              "guide: a change needs the app header")
+        import pymupdf
+        doc = pymupdf.open()
+        for i in range(1, 4):
+            pg = doc.new_page()
+            pg.insert_text((72, 40), f"DR. AZIZ AI | FOUNDATIONAL VERSION 3.0 {i}")
+            for k in range(4):
+                pg.insert_text((72, 100 + 20 * k), f"Section {i}.{k}: " + ["love is the method", "reason is the tool",
+                               "ethics guide it", "dignity is the purpose"][k] + [" in politics", " in the economy", " in religion"][i - 1])
+        pdf = doc.tobytes()
+        doc.close()
+        r = c.put("/api/guide", content=pdf, headers={**H, "x-file-name": quote("دليل Dr Aziz.pdf")})
+        g = r.json()
+        check(r.status_code == 200 and g["guide"]["name"] == "دليل Dr Aziz.pdf" and "Section 3.3" in g["text"]
+              and "FOUNDATIONAL VERSION" not in g["text"], "guide: a PDF is read, its running header taken out")
+        ins = advisor.instructions(False)
+        check("# His own guide" in ins and "Section 2.1" in ins and ins.index("# His own guide") > ins.index("# How you answer"),
+              "guide: in the instructions of every question, after the app's own rules")
+        out, _ = advisor.run_tool("his_voice", {"kind": "x", "limit": 1}, looked)
+        check("comes FIRST" in out and "Section" not in out, "his_voice points to his guide (not sent twice)")
+        check(c.post("/api/jobs/voice/start", headers=H).json()["started"], "voice started again")
+        j = wait_job("voice")
+        last = [q for q in OPENAI["requests"] if "STYLE PROFILE" in str(q.get("input"))][-1]["input"]
+        check(not j["error"] and "<<<HIS GUIDE" in last and "Section 1.0" in last, "the voice profile is made with his guide")
+        txt = ("I write to breathe: one idea, a paradox, a memorable ending. " * 8).encode()
+        g2 = c.put("/api/guide", content=txt, headers={**H, "x-file-name": "v2.txt"}).json()
+        check(g2["guide"]["name"] == "v2.txt" and len(g2["versions"]) == 2, "guide: a new version is used, the old one kept")
+        off = c.post("/api/guide/off", headers=H).json()
+        check(off["guide"] is None and "# His own guide" not in advisor.instructions(False), "guide: turned off")
+        back = c.post(f"/api/guide/use/{g['guide']['id']}", headers=H).json()
+        check(back["guide"]["name"] == "دليل Dr Aziz.pdf" and "Section 1.2" in advisor.instructions(False),
+              "guide: an earlier version used again")
+        check(c.post("/api/guide/use/99999", headers=H).status_code == 400, "guide: an unknown version is refused")
         out, _ = advisor.run_tool("save_lecture", {"title": "Reputation in a crisis", "audience": "diplomatic academy",
                                                    "minutes": 45, "language": "English",
                                                    "outline": "## Goals\n- one [D1.1]", "theme_id": "2"}, looked)
@@ -423,6 +507,175 @@ def main():
               "download the lecture (.md)")
         check(c.delete(f"/api/lectures/{lid}", headers=H).status_code == 200 and not c.get("/api/lectures").json()["lectures"],
               "delete the lecture")
+
+        # --- his work: save_work with slides -> Word / PowerPoint / Markdown; my_work --------------------------
+        from docx import Document as _Doc
+        from pptx import Presentation as _Deck
+        slides = [{"title": "Why reputation matters", "bullets": ["Trust [D1.1]", "Investment"], "notes": "Start with a story."},
+                  {"title": "Defending vs marketing", "bullets": ["Two different ways"], "notes": "Never mix them."}]
+        out, _ = advisor.run_tool("save_work", {
+            "kind": "lecture", "title": "Reputation in a crisis", "audience": "diplomatic academy", "minutes": 45,
+            "language": "English", "content": "## Goals\n- one [D1.1]\n\n## Cases\n| Case | Way |\n|---|---|\n| Report | defending |",
+            "slides_json": json.dumps(slides), "theme_id": None, "work_id": None}, looked)
+        wid = json.loads(out)["work_id"]
+        lst = c.get("/api/lectures").json()["lectures"]
+        check(lst[0]["id"] == wid and lst[0]["kind"] == "lecture" and lst[0]["has_slides"], "save_work: a lecture with slides")
+        dx = c.get(f"/api/lectures/{wid}/download", params={"fmt": "docx"})
+        wd = _Doc(io.BytesIO(dx.content))
+        texts = [p.text for p in wd.paragraphs]
+        check(dx.status_code == 200 and "Reputation in a crisis" in texts and "Speaker notes: Never mix them." in texts
+              and wd.tables and wd.tables[0].cell(1, 1).text == "defending", "download as Word: headings, table, slides + notes")
+        px = c.get(f"/api/lectures/{wid}/download", params={"fmt": "pptx"})
+        deck = _Deck(io.BytesIO(px.content))
+        check(px.status_code == 200 and len(deck.slides) == 3 and deck.slides[1].shapes.title.text == "Why reputation matters"
+              and deck.slides[2].notes_slide.notes_text_frame.text == "Never mix them.",
+              "download as PowerPoint: a title slide + 2 slides with speaker notes")
+        out, _ = advisor.run_tool("save_work", {
+            "kind": "research", "title": "سمعة الدولة في الأزمات", "audience": "", "minutes": None, "language": "Arabic",
+            "content": "## النتائج\n- الدفاع عن السمعة [D1.1]", "slides_json": None, "theme_id": None, "work_id": None}, looked)
+        rid = json.loads(out)["work_id"]
+        ar = _Doc(io.BytesIO(c.get(f"/api/lectures/{rid}/download", params={"fmt": "docx"}).content))
+        bidi = "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}bidi"
+        check(any(p._p.pPr is not None and p._p.pPr.find(bidi) is not None for p in ar.paragraphs),
+              "an Arabic work is right to left in Word")
+        mine = json.loads(advisor.run_tool("my_work", {"work_id": None}, looked)[0])["work"]
+        check({w["kind"] for w in mine} == {"lecture", "research"}, "my_work lists his work")
+        out, _ = advisor.run_tool("save_work", {
+            "kind": "lecture", "title": "Reputation in a crisis (v2)", "audience": "", "minutes": 60, "language": "English",
+            "content": "## New", "slides_json": None, "theme_id": None, "work_id": wid}, looked)
+        w2 = json.loads(advisor.run_tool("my_work", {"work_id": wid}, looked)[0])
+        check(json.loads(out)["work_id"] == wid and w2["title"].endswith("(v2)") and w2["minutes"] == 60
+              and len(c.get("/api/lectures").json()["lectures"]) == 2, "save_work with work_id replaces it")
+        bad = json.loads(advisor.run_tool("save_work", {
+            "kind": "lecture", "title": "x", "audience": "", "minutes": 1, "language": "", "content": "x",
+            "slides_json": "not json", "theme_id": None, "work_id": None}, looked)[0])
+        check("JSON" in bad.get("error", ""), "bad slides are refused with the reason")
+        mdl = c.get(f"/api/lectures/{rid}/download")
+        check(mdl.status_code == 200 and mdl.text.startswith("# سمعة الدولة في الأزمات") and "Research brief" in mdl.text,
+              "download as Markdown")
+        for x in (wid, rid):
+            c.delete(f"/api/lectures/{x}", headers=H)
+
+        # --- 🔬 Research mode -----------------------------------------------------------------------------------
+        OPENAI["requests"].clear()
+        r = c.post("/api/ask", json={"question": "How do states answer reports?", "web": False, "mode": "research"},
+                   headers=H)
+        ev = [json.loads(line[6:]) for line in r.text.splitlines() if line.startswith("data: ")]
+        sent = OPENAI["requests"][0]["input"][-1]["content"]
+        steps = [e["text"] for e in ev if e["type"] == "status"]
+        check(ev[-1]["type"] == "done" and steps[0].startswith("🔬 Research mode") and isinstance(sent, str)
+              and sent.startswith("How do states answer reports?") and "Research mode: he wants a thorough" in sent,
+              "🔬 Research: the AI gets the research steps")
+        import store as _store
+        first = _store.messages(ev[0]["chat_id"])[0]
+        check(first["content"] == "How do states answer reports?" and first["meta"].get("mode") == "research",
+              "the question is kept as he asked it, marked research")
+
+        # --- attachments: PowerPoint, Excel, PDF text, scans, long files read in parts ------------------------------
+        import uploads
+
+        def attach(raw, name):
+            return c.post("/api/uploads", content=raw, headers={**H, "X-File-Name": quote(name)})
+
+        prs = _Deck()
+        sl = prs.slides.add_slide(prs.slide_layouts[1])
+        sl.shapes.title.text = "Nation branding"
+        sl.placeholders[1].text = "Soft power quokkaslide"
+        b = io.BytesIO()
+        prs.save(b)
+        a1 = attach(b.getvalue(), "slides.pptx").json()
+        check(a1["kind"] == "slides" and "=== Slide 1 ===" in uploads.get(a1["id"])["text"]
+              and "quokkaslide" in uploads.get(a1["id"])["text"], "a PowerPoint attachment is read as text")
+        import openpyxl
+        wb = openpyxl.Workbook()
+        wb.active.append(["Country", "Score"])
+        wb.active.append(["UAE", 82])
+        xb = io.BytesIO()
+        wb.save(xb)
+        a2 = attach(xb.getvalue(), "scores.xlsx").json()
+        check(a2["kind"] == "sheet" and "UAE | 82" in uploads.get(a2["id"])["text"], "an Excel attachment is read as text")
+        tdoc = pymupdf.open()
+        for i in range(1, 4):
+            tp = tdoc.new_page()
+            for k in range(6):
+                tp.insert_text((72, 80 + 18 * k), f"Chapter {i}: public diplomacy and a state's reputation wallaby{i}.")
+        a4 = attach(tdoc.tobytes(), "chapter.pdf").json()
+        p4 = uploads.parts(uploads.get(a4["id"]))
+        check(p4[1]["type"] == "input_text" and "[page 2]" in p4[1]["text"] and "wallaby2" in p4[1]["text"],
+              "a PDF with text goes as its text, page by page")
+        sdoc = pymupdf.open()
+        sp = sdoc.new_page()
+        sp.insert_image(sp.rect, stream=picture(3))
+        a3 = attach(sdoc.tobytes(), "scan.pdf").json()
+        check(uploads.parts(uploads.get(a3["id"]))[1]["type"] == "input_file", "a scanned PDF goes as it is")
+        a5 = attach(("Reputation paragraph. " * 3000 + " kangaroo-needle " + "More text. " * 3000).encode(), "long notes.txt").json()
+        u5 = uploads.get(a5["id"])
+        n5 = uploads.parts_of(u5["text"])
+        first_part = uploads.parts(u5)[1]["text"]
+        check(n5 >= 2 and f"part 1 of {n5}" in first_part and "kangaroo" not in first_part,
+              "a long file: part 1 goes with the question, the label says how many parts")
+        files5 = {"id": 0, "files": {a5["id"]: dict(u5, status="used")}}
+        found = json.loads(advisor.run_tool("read_attachment", {"attachment_id": a5["id"], "part": None,
+                                                                 "find": "kangaroo needle"}, looked, files5)[0])
+        check(found["found"] and "kangaroo" in found["found"][0]["text"], "read_attachment finds words in it")
+        part = json.loads(advisor.run_tool("read_attachment", {"attachment_id": a5["id"], "part": found["found"][0]["part"],
+                                                                "find": None}, looked, files5)[0])
+        check("kangaroo-needle" in part["text"] and part["parts"] == n5, "read_attachment reads that part")
+        check(attach(b"PK..", "broken.pptx").status_code == 400, "a broken PowerPoint is refused")
+
+        # --- book cards, made here by the (fake) AI ---------------------------------------------------------------
+        import bookcards
+        config.BOOK_CARD_CHUNK_WORDS = 120
+        pages = []
+        for n in range(1, 13):
+            text = f"Chapter text of page {n}: the reputation of a state is protected in the economy and in security. " * 3
+            if n == 4:
+                text += "Reputation is a strategic asset of the nation. "
+            pages.append(f"========= page : {n} ==========\n{text}\n{n - 2 if n > 2 else ''}\n")
+        r = up("".join(pages).encode(), "book2.txt", "Books", "Scans")
+        bk = wait_paper(c, r.json()["id"])
+        check(bk["status"] == "done", "a book's text uploaded (book2.txt)")
+        plan = c.get("/api/jobs/cards/plan").json()
+        check(plan["todo"] >= 1 and plan["cost"] > 0 and "book2.txt" in plan["note"], f"book cards: the cost first ({plan['cost']})")
+        check(c.post("/api/jobs/cards/start", headers=H).json()["started"], "book cards started")
+        for _ in range(600):
+            job = c.get("/api/themes").json()["jobs"]["cards"]
+            if not job["running"]:
+                break
+            time.sleep(0.1)
+        check(not job["error"] and "book card" in job["note"] and OPENAI["again"] >= 1,
+              f"book cards made; a summary of the wrong length is asked again ({job['note'] or job['error']})")
+        books = {x["file_id"]: x for x in c.get("/api/bookcards").json()["books"]}
+        check(books[bk["id"]]["title"] == "سمعة الدول" and books[bk["id"]]["card"] == "made"
+              and books[bk["id"]]["authors"] == "Simon Anholt", "the book has its real name")
+        card = c.get(f"/api/bookcards/{bk['id']}").json()["card"]
+        check(all(s in card for s in ("## 1. Summary", "## 2. What in this book matches Dr. Aziz", "## 3. Key points",
+                                      "## 4. Knowledge card", "**Reference:** Simon Anholt, سمعة الدول")),
+              "the card: reference + its 4 parts")
+        check("“Reputation is a strategic asset of the nation”" in card and f"(p. 2, PDF p. 4 [D{bk['id']}." in card
+              and "Cite as: Simon Anholt, سمعة الدول, p. 2." in card, "a key point: its quote, printed page, PDF page, [D..], cite line")
+        check("not in the book at all" not in card and "were not found in the text and were taken out" in card,
+              "a made-up quote is taken out")
+        check("p. 9999" not in card and "p. 999" not in card, "pages outside the book are dropped")
+        hits = json.loads(advisor.run_tool("search_documents", {"query": "strategic asset", "folder": None, "limit": None},
+                                           looked)[0])["hits"]
+        check(any(h.get("book", "").startswith("سمعة الدول") for h in hits if h["file_id"] == bk["id"]),
+              "search results show the book's real name")
+        src = advisor.sources_of(f"A point [D{bk['id']}.1].", {})
+        check(src[0]["ok"] and src[0]["name"].startswith("سمعة الدول") and "book2.txt" in src[0]["name"],
+              "an answer's sources show the book's real name")
+        lib = c.get("/api/library/files", params={"folder": "Books/Uploaded/Scans"}).json()["files"]
+        check(lib and lib[0]["title"].startswith("سمعة الدول") and lib[0]["name"] == "book2.txt",
+              "the Library shows the book's real name next to its file name")
+        got = json.loads(advisor.run_tool("book_cards", {"file_id": bk["id"]}, looked)[0])
+        check("## 3. Key points" in got["card"] and got["reference"].startswith("Simon Anholt"), "the AI reads it with book_cards")
+        check("error" in json.loads(advisor.run_tool("book_cards", {"file_id": 99999}, looked)[0]), "no card: the reason")
+        bx = c.get(f"/api/bookcards/{bk['id']}/download", params={"fmt": "docx"})
+        check(bx.status_code == 200 and any("Key points" in p.text for p in _Doc(io.BytesIO(bx.content)).paragraphs),
+              "the card as Word")
+        check(c.get("/api/jobs/cards/plan").json()["todo"] == 0, "nothing left to do: the cards are kept")
+        check("cards" in c.get("/static/app.js").text and 'id="researchToggle"' in c.get("/").text,
+              "the page: 5. Book cards, the Research button")
         check("Themes" in c.get("/static/app.js").text and 'id="view-themes"' in c.get("/").text, "Themes and Lectures pages")
 
         # --- /admin: disk space, its own login -------------------------------------------------------------------

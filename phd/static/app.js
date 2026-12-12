@@ -29,6 +29,7 @@ const ICONS = {
   clip: '<path d="M20 11.5 12.4 19a5 5 0 0 1-7.1-7.1L13 4.3a3.4 3.4 0 0 1 4.8 4.8l-7.7 7.6a1.7 1.7 0 0 1-2.4-2.4l7-7"/>',
   tree: '<path d="M12 3v5M12 8H6v5M12 8h6v5M6 13v3M18 13v3"/><circle cx="12" cy="3.5" r="1.5"/><rect x="3.5" y="16" width="5" height="4" rx="1"/><rect x="15.5" y="16" width="5" height="4" rx="1"/>',
   lecture: '<path d="M3 5h18v11H3z"/><path d="M8 20h8M12 16v4"/><path d="M7 9h6M7 12h9"/>',
+  book: '<path d="M4 4.5A2.5 2.5 0 0 1 6.5 2H20v17H6.5A2.5 2.5 0 0 0 4 21.5z"/><path d="M4 21.5V4.5M8 7h8"/>',
   image: '<rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="m21 16-5-5-9 9"/>',
 };
 const icon = (name) => `<svg class="icon" viewBox="0 0 24 24" aria-hidden="true">${ICONS[name] || ""}</svg>`;
@@ -214,20 +215,33 @@ function md(text, ctx = {}) {
 const S = { warnedPapers: new Set(), me: null, chats: [], chatId: null, messages: [], busy: false, ctrl: null, web: true, view: "ask", pending: [],
   paneMode: "both", libFolder: null };
 
-const SUGGEST = [
-  "Summarise his research proposal: question, gap, method, expected contribution",
-  "Make a map of the literature in his PhD files: author, argument, where it is used",
-  "Outline a 45-minute lecture on defending a country's reputation in a crisis",
-  "What does his methodology say, and where is it weak?",
-  "ما هي الأفكار الرئيسية في ملفات الدكتوراه حول سمعة الدولة؟",
-  "Key English terms (with Arabic) for a talk on nation branding",
-  "Propose my themes from all my papers, articles and posts",
-  "اكتب مسودة تغريدة بأسلوبي عن أنسنة السياسة",
+/* Examples on the first screen. mode research = 🔬 Research; attach = the text goes in the box and the file
+   picker opens (the question is about a file he attaches). */
+const EXAMPLES = [
+  ["Lectures and courses", [
+    { q: "Plan a 45-minute lecture for the diplomatic academy on defending a country's reputation in a crisis, with slides and speaker notes" },
+    { q: "Design a 6-week course on marketing a country's economy to investors (nation branding): a syllabus, then each week" },
+    { q: "حضّر محاضرة لمدة ساعة عن أنسنة السياسة، مع شرائح وملاحظات للمتحدث" },
+  ]],
+  ["Research", [
+    { q: "How do Gulf states answer international human-rights reports? Compare cases and link them to my PhD", mode: "research" },
+    { q: "What do my PhD files and books say about soft power, and what does recent research add?", mode: "research" },
+  ]],
+  ["Books, files and his PhD", [
+    { q: "Which of my books help most with defending a country's reputation? Use the book cards, with pages to cite" },
+    { q: "Check the attached summary against my PhD frame: where does it mix defending and marketing, and what does it leave out?", attach: true },
+    { q: "Make a knowledge card of the attached text, as in my guide", attach: true },
+    { q: "Propose my themes from all my papers, articles and posts" },
+  ]],
+  ["Writing in his voice", [
+    { q: "اكتب مسودة منشور «أكتب لأتنفس» عن أنسنة الاقتصاد" },
+    { q: "Find today's trending topic in the Gulf that fits me and draft an X post in Arabic and English" },
+  ]],
 ];
 
 function setupStatic() {
   const labels = { ask: ["ask", "Ask"], library: ["library", "Library"], themes: ["tree", "Themes"],
-    lectures: ["lecture", "Lectures"], settings: ["gear", "Settings"] };
+    lectures: ["lecture", "Work"], settings: ["gear", "Settings"] };
   document.querySelectorAll("#tabs a").forEach((a) => {
     const [ic, text] = labels[a.dataset.view];
     a.innerHTML = `${icon(ic)}<span class="lbl">${text}</span>`;
@@ -247,6 +261,12 @@ function setSide(closed, save = true) {
   if (save) { try { localStorage.setItem("phd-side", closed ? "closed" : "open"); } catch (_) { /* private mode */ } }
 }
 
+function renderResearch() {
+  const b = $("#researchToggle");
+  b.classList.toggle("on", !!S.research);
+  b.textContent = `🔬 Research: ${S.research ? "on" : "off"}`;
+}
+
 function renderWeb() {
   const b = $("#webToggle");
   b.classList.toggle("on", S.web);
@@ -264,6 +284,7 @@ async function boot() {
   S.web = !!S.me.web_default;
   try { const saved = localStorage.getItem("phd-web"); if (saved !== null) S.web = saved === "1"; } catch (_) { /* private mode */ }
   renderWeb();
+  renderResearch();
   try { setSide(localStorage.getItem("phd-side") === "closed", false); } catch (_) { /* private mode */ }
   $("#ownerLine").textContent = `for ${S.me.owner}`;
   if (S.me.hub) { $("#hubLink").href = S.me.hub + "/"; $("#hubLink").classList.remove("hidden"); }
@@ -343,7 +364,8 @@ function welcomeHtml() {
     <h2>What would you like to know?</h2>
     <p>His research partner: answers come from his PhD files and books, and name the page each fact is on.</p>
     ${warn}
-    <div class="chips">${SUGGEST.map((q) => `<button class="chip" data-q="${esc(q)}" dir="${dirOf(q)}">${esc(q)}</button>`).join("")}</div>
+    ${EXAMPLES.map(([title, list]) => `<div class="ex-title">${esc(title)}</div><div class="chips">${list.map((x) =>
+      `<button class="chip${x.mode ? " research" : ""}" data-q="${esc(x.q)}" data-mode="${x.mode || ""}" data-attach="${x.attach ? 1 : ""}" dir="${dirOf(x.q)}">${x.mode ? "🔬 " : ""}${x.attach ? "📎 " : ""}${esc(x.q)}</button>`).join("")}</div>`).join("")}
     <div class="stats">${esc(stats)}</div>
   </div>`;
 }
@@ -428,7 +450,7 @@ function userHtml(m, index) {
 }
 
 /* ---------- files waiting to go with the next question ---------- */
-const ACCEPT = /\.(pdf|docx|png|jpe?g|webp|gif|txt|md|csv|eml)$/i;
+const ACCEPT = /\.(pdf|docx|pptx|xlsx|xlsm|png|jpe?g|webp|gif|txt|md|csv|eml)$/i;
 let fileKey = 0;
 
 function renderPending() {
@@ -448,7 +470,7 @@ function addFiles(list) {
     if (S.pending.length >= 8) { toast("At most 8 files with one question."); break; }
     const p = { key: ++fileKey, name: file.name, size: file.size, progress: 0, id: null, error: "" };
     S.pending.push(p);
-    if (!ACCEPT.test(file.name)) p.error = "This file type cannot be read: PDF, Word (.docx), pictures or text only.";
+    if (!ACCEPT.test(file.name)) p.error = "This file type cannot be read: PDF, Word (.docx), PowerPoint (.pptx), Excel (.xlsx), pictures or text only.";
     else if (file.size > 20 * 1024 * 1024) p.error = "Too big: the most is 20 MB.";
     else uploadOne(p, file);
   }
@@ -533,7 +555,7 @@ async function readEvents(res, onEvent) {
   }
 }
 
-async function ask(text) {
+async function ask(text, mode) {
   if (S.busy) return;
   const box = $("#question");
   if (S.pending.some((p) => !p.id && !p.error)) return toast("Please wait until the files are uploaded.");
@@ -563,7 +585,8 @@ async function ask(text) {
   };
   try {
     const res = await api("api/ask", { method: "POST", raw: true, signal: S.ctrl.signal,
-      json: { question, chat_id: S.chatId, web: S.web, attachments: ready.map((p) => p.id) } });
+      json: { question, chat_id: S.chatId, web: S.web, attachments: ready.map((p) => p.id),
+        mode: mode || (S.research ? "research" : "") } });
     if (!res.ok) {
       const data = await res.json().catch(() => ({}));
       throw new Error(typeof data.detail === "string" ? data.detail : `Error ${res.status}`);
@@ -798,7 +821,7 @@ async function showFolder(folder) {
     <div class="toolbar"><button class="btn" data-act="folders">${icon("left")} All folders</button><b dir="auto">${esc(folder)}</b></div>
     <div class="list">${files.map((f) => f.status === "skipped"
       ? `<div class="item"><div class="t" dir="auto">${esc(f.name)}</div><div class="m">Not read and never shown (${esc(f.note || "skipped")})</div></div>`
-      : `<button class="item" data-file="${f.id}"><div class="t" dir="auto">${icon("file")} ${esc(f.name)}</div><div class="m"><span>${f.parts} part${f.parts > 1 ? "s" : ""}</span><span>${esc(f.languages || "")}</span><span class="muted">D${f.id}</span></div></button>`).join("") || '<div class="empty">No files.</div>'}</div>`;
+      : `<button class="item" data-file="${f.id}"><div class="t" dir="auto">${icon("file")} ${esc(f.title || f.name)}${f.title ? ` <span class="muted small">(${esc(f.name)})</span>` : ""}</div><div class="m"><span>${f.parts} part${f.parts > 1 ? "s" : ""}</span><span>${esc(f.languages || "")}</span><span class="muted">D${f.id}</span></div></button>`).join("") || '<div class="empty">No files.</div>'}</div>`;
 }
 
 async function librarySearch(q) {
@@ -900,6 +923,15 @@ function bind() {
   $("#scrim").addEventListener("click", () => { closeDrawer(); $("#side").classList.remove("open"); });
   $("#send").addEventListener("click", () => ask());
   $("#stop").addEventListener("click", () => S.ctrl && S.ctrl.abort());
+  $("#researchToggle").addEventListener("click", () => {
+    S.research = !S.research;
+    if (S.research && !S.web) {
+      S.web = true;
+      renderWeb();
+      toast("Research mode: the web is on too (you can turn it off).");
+    }
+    renderResearch();
+  });
   $("#webToggle").addEventListener("click", () => {
     S.web = !S.web;
     try { localStorage.setItem("phd-web", S.web ? "1" : "0"); } catch (_) { /* private mode */ }
@@ -953,7 +985,15 @@ function bind() {
 
   $("#thread").addEventListener("click", (e) => {
     const chip = e.target.closest(".chip[data-q]");
-    if (chip) return ask(chip.dataset.q);
+    if (chip && chip.dataset.attach) {
+      const box = $("#question");
+      box.value = chip.dataset.q;
+      autosize();
+      box.focus();
+      toast("Attach the file (📎), then press Ask.");
+      return $("#fileInput").click();
+    }
+    if (chip) return ask(chip.dataset.q, chip.dataset.mode);
     const ref = e.target.closest("[data-ref]");
     if (ref && ref.tagName === "BUTTON") return openRef(ref.dataset.ref);
     const copy = e.target.closest("[data-act=copy]");
@@ -1034,6 +1074,7 @@ const JOB_INFO = {
   tag: ["2. Tag the pages", "Every page gets the themes of the current version it belongs to (after each new version)."],
   links: ["3. Link articles to the PhD", "Each of his articles and posts is linked to the PhD and book pages closest to it."],
   voice: ["4. His voice", "A profile of how he writes, from his own articles and posts, for drafts in his voice."],
+  cards: ["5. Book cards", "For every book: its real name (title, author, year) and reference, a summary of about a quarter of the book, what in it matches him and his PhD (to know by heart), key points with the pages to cite, and the knowledge card of his guide. Only books without a card (or whose text changed). They appear on the Work page, and the AI uses them."],
 };
 let themesTimer = 0;
 
@@ -1080,8 +1121,10 @@ async function loadThemes() {
     <div class="list tree-box">${themeTree(d.tree)}</div>
     <div id="themePages"></div>
     <div class="group-title">Getting ready (each costs a little; it shows the cost first)</div>
-    <div class="cards">${["map", "tag", "links", "voice"].map(jobCard).join("")}</div>
-    <details class="group" id="voiceBox"><summary class="group-title">His voice (style profile)</summary><div id="voiceText" class="small muted">Loading…</div></details>
+    <div class="cards">${["map", "tag", "links", "voice", "cards"].map(jobCard).join("")}</div>
+    <div class="group-title">His own guide (written by him)</div>
+    <div class="panel" id="guideBox"><p class="small muted">Loading…</p></div>
+    <details class="group" id="voiceBox"><summary class="group-title">His voice (AI-made style profile, from his texts)</summary><div id="voiceText" class="small muted">Loading…</div></details>
     <div class="group-title">Versions</div>
     <div class="list"><table class="log">${d.versions.map((v) => `<tr><td>v${v.id}</td><td>${esc(when(v.created))}</td><td dir="auto">${esc(v.note || "")}</td><td class="muted small">${esc(v.made_by || "")}${v.tagged ? " · tagged" : ""}</td><td>${v.id === d.version ? '<span class="badge">current</span>' : `<button class="btn" data-restore="${v.id}">Bring back</button>`}</td></tr>`).join("")}</table></div>`;
   clearTimeout(themesTimer);
@@ -1090,6 +1133,43 @@ async function loadThemes() {
     const t = $("#voiceText");
     if (t) t.innerHTML = v.profile ? `<div class="md">${md(v.profile)}</div><p class="small muted">Made ${esc(when(v.made))}.</p>` : "Not made yet (step 4).";
   }).catch(() => {});
+  loadGuide();
+}
+
+async function loadGuide() {
+  const box = $("#guideBox");
+  if (!box) return;
+  let g;
+  try {
+    g = await api("api/guide");
+  } catch (err) {
+    box.innerHTML = `<p class="warnbox">${esc(err.message)}</p>`;
+    return;
+  }
+  const cur = g.guide;
+  const vers = (g.versions || []).filter((v) => v.words);
+  box.innerHTML = `${cur ? `<p><b dir="auto">${esc(cur.name)}</b> · ${num(cur.words)} words · loaded ${esc(when(cur.created))}</p>
+      <p class="small">The AI follows it in every question, and it comes first for drafts in his voice (before the AI-made profile below).</p>
+      <details><summary class="small">Show the text</summary><div class="guide-text" dir="auto">${esc(g.text)}</div></details>`
+    : `<p class="small">${vers.length ? "Turned off: the AI does not use it now." : "No guide yet."} Upload the guide Dr. Aziz wrote himself (PDF, Word or text). The AI then follows it in every question, and it comes first for his voice.</p>`}
+    <div class="actions"><label class="btn">${icon("plus")} Upload ${cur ? "a new version" : "his guide"}<input type="file" id="guideFile" accept=".pdf,.docx,.txt,.md" hidden></label>
+      ${cur ? '<button class="btn" type="button" data-guide-off="1">Turn it off</button>' : ""}</div>
+    ${vers.length > (cur ? 1 : 0) ? `<details><summary class="small muted">All versions (${vers.length})</summary><table class="log">${vers.map((v) => `<tr><td>v${v.id}</td><td>${esc(when(v.created))}</td><td dir="auto">${esc(v.name)}</td><td>${num(v.words)} words</td><td>${cur && v.id === cur.id ? '<span class="badge">in use</span>' : `<button class="btn" type="button" data-guide-use="${v.id}">Use this one</button>`}</td></tr>`).join("")}</table></details>` : ""}`;
+}
+
+async function uploadGuide(file) {
+  toast(`Reading ${file.name}…`);
+  try {
+    const res = await fetch("api/guide", { method: "PUT", body: file, credentials: "same-origin",
+      headers: { "X-Requested-With": "phd-advisor", "X-File-Name": encodeURIComponent(file.name) } });
+    if (res.status === 401) { location.href = "login"; return; }
+    const d = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(typeof d.detail === "string" ? d.detail : `Error ${res.status}`);
+    toast(`His guide is loaded (${num(d.guide.words)} words). The AI follows it from the next question.`, 6000);
+  } catch (err) {
+    toast(`${file.name}: ${err.message}`, 7000);
+  }
+  loadGuide();
 }
 
 async function themePages(id, name) {
@@ -1134,35 +1214,86 @@ function askWith(text, send = true) {
   }, 50);
 }
 
-/* ============================== Lectures ============================== */
+/* ============================== His work (lectures, courses, research ...) + book cards ============================== */
+const WORK_KINDS = { lecture: "Lecture", course: "Course", research: "Research brief", review: "Review", article: "Article draft",
+  posts: "Posts", speech: "Speech", knowledge_card: "Knowledge card", summary: "Summary", other: "Work" };
+const WORK_ASKS = {
+  "ask-lecture": "Plan a 45-minute lecture for the diplomatic academy on one of my themes, with slides and speaker notes. Ask me which theme and audience first if you need to.",
+  "ask-course": "Design a course on protecting a country's reputation (defending and marketing): a syllabus first, then each session with goals, readings, an activity and an assessment.",
+  "ask-research": "",
+  "ask-review": "Review the attached material against my PhD frame (defending vs marketing; economy, security, society / social media, politics; inside / outside) and my papers: what is right, what is missing, what is wrong.",
+};
+
 async function loadLectures(openId) {
   const box = $("#lecturesBody");
-  let d;
+  let d, b = { books: [] };
   try {
     d = await api("api/lectures");
   } catch (err) {
     box.innerHTML = `<p class="warnbox">${esc(err.message)}</p>`;
     return;
   }
-  box.innerHTML = `<h2>Lectures</h2>
-    <p class="lead">Lecture outlines made with the AI from his themes and papers, kept here when he is happy with them. Each is a draft for him to make his own.</p>
-    <div class="actions"><button class="btn primary" data-act="ask-lecture">${icon("ask")} Plan a new lecture</button></div>
-    <div class="list">${d.lectures.map((l) => `<button class="item" data-lecture="${l.id}"><div class="t">${icon("file")} <span dir="auto">${esc(l.title)}</span></div><div class="m">${esc(l.audience || "")}${l.minutes ? " · " + l.minutes + " min" : ""}${l.language ? " · " + esc(l.language) : ""} · ${esc(when(l.updated))}</div></button>`).join("") || '<div class="empty">None yet. Ask the AI to plan one, then say "save it".</div>'}</div>
+  try { b = await api("api/bookcards"); } catch (_) { /* no books yet */ }
+  const made = b.books.filter((x) => x.card === "made").length;
+  box.innerHTML = `<h2>His work</h2>
+    <p class="lead">Lectures (with slides), courses, research briefs, reviews, drafts and knowledge cards made with the AI, kept here when he is happy with them. Download them as Word, PowerPoint or Markdown. Each is a draft for him to make his own.</p>
+    <div class="actions">
+      <button class="btn primary" data-act="ask-lecture">${icon("ask")} Plan a lecture with slides</button>
+      <button class="btn" data-act="ask-course">${icon("ask")} Design a course</button>
+      <button class="btn" data-act="ask-research">${icon("ask")} 🔬 Research a question</button>
+      <button class="btn" data-act="ask-review">${icon("ask")} Review a file</button>
+    </div>
+    <div class="list">${d.lectures.map((l) => `<button class="item" data-lecture="${l.id}"><div class="t">${icon("file")} <span class="kind-tag">${esc(WORK_KINDS[l.kind] || "Lecture")}</span> <span dir="auto">${esc(l.title)}</span></div><div class="m">${esc([l.audience, l.minutes ? l.minutes + " min" : "", l.language, l.has_slides ? "slides" : "", when(l.updated)].filter(Boolean).join(" · "))}</div></button>`).join("") || '<div class="empty">None yet. Ask the AI for a lecture, a course or a research brief, then say "save it".</div>'}</div>
+    ${b.books.length ? `<div class="group-title">Book cards · ${made} of ${b.books.length} books have one</div>
+    <p class="small muted">Themes page → 5. Book cards makes the missing ones (the cost is shown first).</p>
+    <div class="list">${b.books.map((x) => x.card === "made"
+      ? `<button class="item" data-bookcard="${x.file_id}"><div class="t">${icon("book")} <span dir="auto">${esc(x.title || x.file)}</span></div><div class="m"><span dir="auto">${esc([x.authors, x.year].filter(Boolean).join(", "))}</span><span class="muted">${esc(x.file)} · D${x.file_id}</span></div></button>`
+      : `<div class="item"><div class="t">${icon("book")} <span dir="auto">${esc(x.title || x.file)}</span></div><div class="m"><span class="muted">${esc(x.card)} · D${x.file_id}</span></div></div>`).join("")}</div>` : ""}
     <div id="lectureView"></div>`;
   if (openId) showLecture(openId);
+}
+
+async function showBookCard(id) {
+  const holder = $("#lectureView");
+  try {
+    const c = await api(`api/bookcards/${id}`);
+    holder.innerHTML = `<div class="panel lecture">
+      <div class="actions"><a class="btn" href="api/bookcards/${id}/download?fmt=docx">${icon("download")} Word</a>
+        <a class="btn" href="api/bookcards/${id}/download">${icon("download")} Markdown</a>
+        <button class="btn" data-act="ask-about-book" data-title="${esc(c.title)}">${icon("ask")} Ask about this book</button></div>
+      <p class="small muted" dir="auto">${esc(c.reference || "")}</p>
+      <div class="md" dir="auto">${md(c.card || "")}</div></div>`;
+    holder.scrollIntoView({ behavior: "smooth", block: "start" });
+  } catch (err) {
+    toast(err.message);
+  }
+}
+
+/* The slides of a work (title, bullets, speaker notes), under its text. */
+function slidesHtml(raw) {
+  let list = [];
+  try { list = JSON.parse(raw || "[]"); } catch (_) { return ""; }
+  if (!Array.isArray(list) || !list.length) return "";
+  return `<div class="group-title">Slides (${list.length})</div><div class="slides">${list.map((s, i) => `
+    <div class="slide" dir="auto"><b>${i + 1}. ${esc(s.title || "")}</b>
+      ${(s.bullets || []).length ? `<ul>${s.bullets.map((b) => `<li>${esc(b)}</li>`).join("")}</ul>` : ""}
+      ${s.notes ? `<p class="small muted">Speaker notes: ${esc(s.notes)}</p>` : ""}</div>`).join("")}</div>`;
 }
 
 async function showLecture(id) {
   const holder = $("#lectureView");
   try {
     const l = await api(`api/lectures/${id}`);
+    const deck = l.slides || ["lecture", "course", "speech"].includes(l.kind || "lecture");
     holder.innerHTML = `<div class="panel lecture">
-      <div class="actions"><a class="btn" href="api/lectures/${l.id}/download">${icon("download")} Download (.md)</a>
-        <button class="btn" data-act="ask-about-lecture" data-title="${esc(l.title)}">${icon("ask")} Work on it with the AI</button>
+      <div class="actions"><a class="btn" href="api/lectures/${l.id}/download?fmt=docx">${icon("download")} Word</a>
+        ${deck ? `<a class="btn" href="api/lectures/${l.id}/download?fmt=pptx">${icon("download")} PowerPoint</a>` : ""}
+        <a class="btn" href="api/lectures/${l.id}/download">${icon("download")} Markdown</a>
+        <button class="btn" data-act="ask-about-lecture" data-title="${esc(l.title)}" data-id="${l.id}">${icon("ask")} Work on it with the AI</button>
         <button class="btn danger" data-del-lecture="${l.id}">${icon("trash")} Delete</button></div>
       <h3 dir="auto">${esc(l.title)}</h3>
-      <p class="small muted">${esc(l.audience || "")}${l.minutes ? " · " + l.minutes + " minutes" : ""}${l.language ? " · " + esc(l.language) : ""}</p>
-      <div class="md" dir="auto">${md(l.outline || "")}</div></div>`;
+      <p class="small muted">${esc([WORK_KINDS[l.kind] || "Lecture", l.audience, l.minutes ? l.minutes + " minutes" : "", l.language].filter(Boolean).join(" · "))}</p>
+      <div class="md" dir="auto">${md(l.outline || "")}</div>${slidesHtml(l.slides)}</div>`;
     holder.scrollIntoView({ behavior: "smooth", block: "start" });
   } catch (err) {
     toast(err.message);
@@ -1193,6 +1324,17 @@ function bindThemes() {
       catch (err) { toast(err.message); }
       return loadThemes();
     }
+    const gUse = e.target.closest("[data-guide-use]");
+    if (gUse) {
+      try { await api(`api/guide/use/${gUse.dataset.guideUse}`, { method: "POST" }); toast("That version is in use now."); }
+      catch (err) { toast(err.message); }
+      return loadGuide();
+    }
+    if (e.target.closest("[data-guide-off]")) {
+      try { await api("api/guide/off", { method: "POST" }); toast("His guide is off. Any version can be used again."); }
+      catch (err) { toast(err.message); }
+      return loadGuide();
+    }
     const back = e.target.closest("[data-restore]");
     if (back) {
       if (!confirm(`Bring back version ${back.dataset.restore}? The current one stays in the list.`)) return;
@@ -1208,9 +1350,14 @@ function bindThemes() {
     if (act.dataset.act === "ask-lecture") askWith("Plan a 45-minute lecture for the diplomatic academy on one of my themes. Ask me which theme and audience first if you need to.");
     if (act.dataset.act === "ask-draft") askWith("Draft an X post in my voice (Arabic) on a topic from my themes. Read my voice first. Mark it as a draft.");
   });
+  $("#view-themes").addEventListener("change", (e) => {
+    if (e.target.id === "guideFile" && e.target.files.length) uploadGuide(e.target.files[0]);
+  });
   $("#view-lectures").addEventListener("click", async (e) => {
     const l = e.target.closest("[data-lecture]");
     if (l) return showLecture(+l.dataset.lecture);
+    const bc = e.target.closest("[data-bookcard]");
+    if (bc) return showBookCard(+bc.dataset.bookcard);
     const del = e.target.closest("[data-del-lecture]");
     if (del) {
       if (!confirm("Delete this lecture outline?")) return;
@@ -1222,8 +1369,12 @@ function bindThemes() {
     if (ref) return openRef(ref.dataset.ref);
     const act = e.target.closest("[data-act]");
     if (!act) return;
-    if (act.dataset.act === "ask-lecture") askWith("Plan a 45-minute lecture for the diplomatic academy on one of my themes. Ask me which theme and audience first if you need to.");
-    if (act.dataset.act === "ask-about-lecture") askWith(`Let's work on my saved lecture "${act.dataset.title}": `, false);
+    const a = act.dataset.act;
+    if (a === "ask-lecture" || a === "ask-course") askWith(WORK_ASKS[a]);
+    if (a === "ask-research") { S.research = true; renderResearch(); askWith("", false); }
+    if (a === "ask-review") { askWith(WORK_ASKS[a], false); setTimeout(() => $("#fileInput").click(), 80); }
+    if (a === "ask-about-lecture") askWith(`Let's work on my saved work "${act.dataset.title}" (work_id ${act.dataset.id}): `, false);
+    if (a === "ask-about-book") askWith(`About the book "${act.dataset.title}": `, false);
   });
 }
 

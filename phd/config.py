@@ -87,6 +87,11 @@ ORIGINALS = {"PhD files": Path(_text("PHD_FILES_DIR") or HERE.parent / "Dr Siste
              "Books": Path(_text("BOOKS_DIR") or HERE.parent / "Book_scan_pdf")}
 MAX_DB_UPLOAD_MB = _number("MAX_DB_UPLOAD_MB", 2000, int)  # biggest database (or .gz) uploaded in /admin
 UPLOAD_MAX_MB = _number("UPLOAD_MAX_MB", 20, int)         # biggest file attached to a question (twice that for all)
+GUIDE_MAX_CHARS = _number("GUIDE_MAX_CHARS", 80000, int)  # his own guide (Themes page): longest text; it goes with every question
+# A long attached file: this many letters go with the question, the AI reads the rest in parts of this size
+# (read_attachment, at most 60000 a part); the whole text is kept up to ATTACH_TEXT_MAX_CHARS.
+ATTACH_INLINE_CHARS = _number("ATTACH_INLINE_CHARS", 60000, int)
+ATTACH_TEXT_MAX_CHARS = _number("ATTACH_TEXT_MAX_CHARS", 3000000, int)
 
 # --- AI: OpenAI GPT-6 Luna, straight from OpenAI ---
 OPENAI_API_KEY = _text("OPENAI_API_KEY")
@@ -96,6 +101,7 @@ OPENAI_MODEL = _text("OPENAI_MODEL", "gpt-6-luna")
 OPENAI_REASONING_EFFORT = _text("OPENAI_REASONING_EFFORT", "medium")
 MAX_OUTPUT_TOKENS = _number("MAX_OUTPUT_TOKENS", 0, int)  # longest answer (thinking included); 0 = no limit
 MAX_TOOL_ROUNDS = _number("MAX_TOOL_ROUNDS", 12, int)          # most look-ups (search / read) for one question
+RESEARCH_MAX_TOOL_ROUNDS = _number("RESEARCH_MAX_TOOL_ROUNDS", 30, int)  # the same in 🔬 Research mode
 AI_TIMEOUT_SECONDS = _number("AI_TIMEOUT_SECONDS", 180, int)
 # Web search for public, general knowledge (theories, cases, recent events, official reports). Never his own texts.
 WEB_SEARCH = _yes("WEB_SEARCH", True)
@@ -122,6 +128,16 @@ PRICE_CACHED = _number("PRICE_CACHED", 0.01)
 PRICE_OUT = _number("PRICE_OUT", 0.50)
 PRICE_WEB_SEARCH = _number("PRICE_WEB_SEARCH", 0.01)     # per web search
 PRICE_EMBED = _number("PRICE_EMBED", 0.13)
+
+# Book cards (Themes -> 5. Book cards), made here by the AI from the books' text: for every book its name and
+# reference, a summary of about BOOK_CARD_SHARE % of it, what in it matches him, key points with pages to cite,
+# and the knowledge card of his guide. The cost is shown first; a run stops at BOOK_CARD_MAX_USD.
+BOOK_CARD_SHARE = _number("BOOK_CARD_SHARE", 25, int)
+BOOK_CARD_CHUNK_WORDS = _number("BOOK_CARD_CHUNK_WORDS", 6000, int)   # pages read together (one AI call)
+BOOK_CARD_WORKERS = _number("BOOK_CARD_WORKERS", 3, int)              # AI calls at the same time
+BOOK_CARD_LANGUAGE = _text("BOOK_CARD_LANGUAGE", "book")              # book = each book's own language, or e.g. English
+BOOK_CARD_EFFORT = _text("BOOK_CARD_EFFORT", "low")
+BOOK_CARD_MAX_USD = _number("BOOK_CARD_MAX_USD", 10.0)
 
 AI_ON = bool(OPENAI_API_KEY)
 ADMIN_ON = bool(ADMIN_USERNAME and ADMIN_PASSWORD)

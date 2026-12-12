@@ -32,6 +32,7 @@ from pydantic import BaseModel, Field
 
 import advisor
 import ai
+import bookcards
 import config
 import library
 import papers
@@ -39,6 +40,7 @@ import store
 import themes
 import uploads
 import vectors
+import works
 
 STATIC = config.HERE / "static"
 COOKIE = "phd_advisor_login"
@@ -293,6 +295,7 @@ class AskIn(BaseModel):
     chat_id: int | None = None
     web: bool | None = None
     attachments: list[int] = Field(default_factory=list, max_length=uploads.MAX_FILES)
+    mode: str | None = Field(default=None, max_length=20)   # "research" = 🔬 Research
 
 
 def _sse(event):
@@ -318,7 +321,11 @@ def ask(data: AskIn, request: Request):
             store.delete_chat(chat_id)
         raise HTTPException(400, str(err))
     past = store.messages(chat_id)
-    store.add_message(chat_id, "user", question, meta={"attachments": [u["id"] for u in files]} if files else None)
+    research = data.mode == "research"
+    meta = {"attachments": [u["id"] for u in files]} if files else {}
+    if research:
+        meta["mode"] = "research"
+    store.add_message(chat_id, "user", question, meta=meta or None)
     store.log("question", question.replace("\n", " ")[:300] + (f" (+{len(files)} files)" if files else ""), _ip(request))
     web = config.WEB_SEARCH if data.web is None else data.web
 
@@ -326,7 +333,7 @@ def ask(data: AskIn, request: Request):
         yield _sse({"type": "chat", "chat_id": chat_id})
         partial, saved, steps = "", False, []
         try:
-            for event in advisor.answer(question, past, web, files, chat_id):
+            for event in advisor.answer(question, past, web, files, chat_id, "research" if research else ""):
                 if event["type"] == "delta":
                     partial += event["text"]
                 elif event["type"] == "status":
@@ -519,7 +526,11 @@ def papers_delete(file_id: int, request: Request):
 
 @app.get("/api/library/files")
 def library_files(folder: str):
-    return {"files": _library_call(library.files_in, folder)}
+    files = _library_call(library.files_in, folder)
+    names = bookcards.titles()                          # a book's real name (from its card)
+    for f in files:
+        f["title"] = names.get(f["id"], "")
+    return {"files": files}
 
 
 @app.get("/api/search")
@@ -612,6 +623,42 @@ def his_voice():
     return {"profile": v["profile"], "made": v["made"]}
 
 
+@app.get("/api/guide")
+def his_guide():
+    """His own guide (the one in use, with its text) and every version."""
+    g = themes.guide()
+    return {"guide": {k: g[k] for k in ("id", "created", "name", "words")} if g else None,
+            "text": g.get("text", ""), "versions": themes.guide_versions()}
+
+
+@app.put("/api/guide")
+async def guide_upload(request: Request):
+    """A new version of his guide: the file as the raw request body, its name in X-File-Name (URL-encoded)."""
+    name = unquote(request.headers.get("x-file-name", "")) or "guide.txt"
+    data = bytearray()
+    async for piece in request.stream():
+        data += piece
+        if len(data) > 30 * 1024 * 1024:
+            raise HTTPException(413, "The file is too big for a guide (30 MB at most).")
+    gid = _themes_call(themes.save_guide, name, bytes(data))
+    store.log("his guide", f"version {gid} loaded: {name}", _ip(request))
+    return his_guide()
+
+
+@app.post("/api/guide/use/{gid}")
+def guide_use(gid: int, request: Request):
+    new = _themes_call(themes.use_guide, gid)
+    store.log("his guide", f"version {gid} used again (as {new})", _ip(request))
+    return his_guide()
+
+
+@app.post("/api/guide/off")
+def guide_off(request: Request):
+    themes.guide_off()
+    store.log("his guide", "turned off", _ip(request))
+    return his_guide()
+
+
 @app.get("/api/lectures")
 def lectures_list():
     return {"lectures": themes.lectures()}
@@ -623,13 +670,8 @@ def lecture_get(lid: int):
 
 
 @app.get("/api/lectures/{lid}/download")
-def lecture_download(lid: int):
-    lec = _themes_call(themes.lecture, lid)
-    head = (f"# {lec['title']}\n\n- Audience: {lec['audience'] or '-'}\n- Length: {lec['minutes'] or '-'} minutes\n"
-            f"- Language: {lec['language'] or '-'}\n- Saved: {lec['updated']}\n\n")
-    name = re.sub(r'[\\/:*?"<>|]+', " ", lec["title"])[:80].strip() or "lecture"
-    return Response(head + (lec["outline"] or ""), media_type="text/markdown; charset=utf-8",
-                    headers={"Content-Disposition": f"attachment; filename*=UTF-8''{quote(name)}.md"})
+def lecture_download(lid: int, fmt: str = "md"):
+    return _work_file(_themes_call(themes.lecture, lid), fmt)
 
 
 @app.delete("/api/lectures/{lid}")
@@ -637,6 +679,52 @@ def lecture_delete(lid: int, request: Request):
     themes.delete_lecture(lid)
     store.log("lecture", f"deleted {lid}", _ip(request))
     return {"ok": True}
+
+
+# --- his work: downloads; book cards ----------------------------------------------------------------------------
+DOCX = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+PPTX = "application/vnd.openxmlformats-officedocument.presentationml.presentation"
+
+
+def _work_file(work, fmt):
+    try:
+        if fmt == "docx":
+            return Response(works.to_docx(work), media_type=DOCX, headers=_attachment(works.file_name(work, "docx")))
+        if fmt == "pptx":
+            return Response(works.to_pptx(work), media_type=PPTX, headers=_attachment(works.file_name(work, "pptx")))
+    except ImportError as err:
+        raise HTTPException(400, f"Word / PowerPoint downloads need python-docx and python-pptx "
+                                 f"(requirements.txt): {err}")
+    return Response(works.to_markdown(work), media_type="text/markdown; charset=utf-8",
+                    headers=_attachment(works.file_name(work, "md")))
+
+
+def _attachment(name):
+    return {"Content-Disposition": f"attachment; filename*=UTF-8''{quote(name)}"}
+
+
+@app.get("/api/bookcards")
+def bookcards_list():
+    return _library_call(bookcards.cards)
+
+
+@app.get("/api/bookcards/{fid}")
+def bookcard_get(fid: int):
+    try:
+        return bookcards.cards(fid)
+    except bookcards.CardError as err:
+        raise HTTPException(404, str(err))
+
+
+@app.get("/api/bookcards/{fid}/download")
+def bookcard_download(fid: int, fmt: str = "md"):
+    c = bookcard_get(fid)
+    title = (c["title"] or f"D{fid}") + " - book card"
+    if fmt != "docx":
+        return Response(c["card"], media_type="text/markdown; charset=utf-8",
+                        headers=_attachment(works.file_name({"title": title}, "md")))
+    body = c["card"].split("\n", 1)[1] if c["card"].startswith("# ") else c["card"]
+    return _work_file({"title": title, "kind": "knowledge_card", "outline": body, "updated": c["made"]}, "docx")
 
 
 @app.get("/api/settings")

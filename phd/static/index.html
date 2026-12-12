@@ -44,8 +44,9 @@
             <div class="attach-list hidden" id="attachList"></div>
             <textarea id="question" rows="1" dir="auto" placeholder="Ask a question in English or Arabic"></textarea>
             <div class="row">
-              <button class="btn ghost icon-only" id="attachBtn" type="button" aria-label="Attach files" title="Attach files to this question: PDF, Word, pictures or text (up to 8 files). To keep a paper for good, upload it in the Library."></button>
-              <input type="file" id="fileInput" class="hidden" multiple accept=".pdf,.docx,.png,.jpg,.jpeg,.webp,.gif,.txt,.md,.csv,.eml">
+              <button class="btn ghost icon-only" id="attachBtn" type="button" aria-label="Attach files" title="Attach files to this question: PDF, Word, PowerPoint, Excel, pictures or text (up to 8 files). The AI reads them (long ones part by part) and does what you ask with them. To keep a paper for good, upload it in the Library."></button>
+              <input type="file" id="fileInput" class="hidden" multiple accept=".pdf,.docx,.pptx,.xlsx,.xlsm,.png,.jpg,.jpeg,.webp,.gif,.txt,.md,.csv,.eml">
+              <button class="toggle" id="researchToggle" type="button" title="Research mode: the AI plans, searches his papers, books and the web in many steps, and writes a research brief with its sources. It takes longer and costs more."></button>
               <button class="toggle" id="webToggle" type="button" title="Let the AI search the web for public knowledge (theories, cases, reports). His own texts and names are never searched."></button>
               <span class="grow"></span>
               <button class="btn primary" id="send" type="button"></button>

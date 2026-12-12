@@ -453,3 +453,17 @@ body.side-closed .thread, body.side-closed .composer .box, body.side-closed .com
 .tree .about { font-size: 13px; color: var(--ink-2); margin: 0 0 0 36px; }
 details.group summary { cursor: pointer; }
 .lecture .md, #voiceText .md { font: 15px/1.65 var(--serif); }
+#guideBox .guide-text { white-space: pre-wrap; max-height: 460px; overflow: auto; margin-top: 8px; padding: 12px 14px;
+  border: 1px solid var(--line); border-radius: 8px; font-size: 14px; line-height: 1.6; }
+#guideBox details summary { cursor: pointer; }
+
+/* examples on the first screen (grouped), the Research button, kinds of work */
+.ex-title { font-size: 12px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--ink-3, #667);
+  margin: 14px 0 0; padding: 0 2px; text-align: start; }
+.chip.research { border-left: 3px solid var(--cite, #2a5bd7); }
+.kind-tag { display: inline-block; font-size: 11px; font-weight: 600; padding: 1px 7px; border-radius: 9px;
+  background: var(--navy-soft, #e6ecf7); color: var(--navy, #1d2b4f); vertical-align: 1px; }
+#researchToggle { white-space: nowrap; }
+.slides { display: grid; gap: 8px; }
+.slide { border: 1px solid var(--line); border-radius: 10px; padding: 10px 14px; background: var(--card, #fff); }
+.slide ul { margin: 6px 0 4px; padding-inline-start: 20px; }

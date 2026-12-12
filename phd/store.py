@@ -40,9 +40,15 @@ CREATE TABLE IF NOT EXISTS theme_versions(id INTEGER PRIMARY KEY, created TEXT, 
 CREATE TABLE IF NOT EXISTS part_themes(version INTEGER, ref TEXT, theme TEXT, PRIMARY KEY(version, ref, theme));
 CREATE TABLE IF NOT EXISTS links(src TEXT, dst TEXT, score REAL, PRIMARY KEY(src, dst));
 CREATE TABLE IF NOT EXISTS voice(id INTEGER PRIMARY KEY, created TEXT, profile TEXT, examples TEXT, cost REAL);
+-- his own guide (he wrote it; uploaded on the Themes page): every version kept, the newest is used, an empty one = off
+CREATE TABLE IF NOT EXISTS guide(id INTEGER PRIMARY KEY, created TEXT, name TEXT, text TEXT, words INTEGER);
 CREATE TABLE IF NOT EXISTS lectures(
     id INTEGER PRIMARY KEY, created TEXT, updated TEXT, title TEXT, audience TEXT, minutes INTEGER, language TEXT,
     theme TEXT, outline TEXT);
+-- book cards made here by the AI (Themes -> 5. Book cards): the book's name + reference, the card, the work so far
+CREATE TABLE IF NOT EXISTS book_cards(
+    file_id INTEGER PRIMARY KEY, sha TEXT, status TEXT, title TEXT, authors TEXT, year TEXT, reference TEXT,
+    language TEXT, state TEXT, card TEXT, words INTEGER, cost REAL, made TEXT);
 """
 
 _READY = {"done": False, "lock": threading.Lock()}
@@ -124,6 +130,10 @@ def db():
                 con = _connect()
                 con.execute("PRAGMA journal_mode=WAL")
                 con.executescript(SCHEMA)
+                cols = {r[1] for r in con.execute("PRAGMA table_info(lectures)")}   # his work: lectures + more
+                for col, kind in (("kind", "TEXT DEFAULT 'lecture'"), ("slides", "TEXT DEFAULT ''")):
+                    if col not in cols:
+                        con.execute(f"ALTER TABLE lectures ADD COLUMN {col} {kind}")
                 con.commit()
                 con.close()
                 _READY["done"] = True
