@@ -666,8 +666,12 @@ def main():
         check(any(h.get("book", "").startswith("سمعة الدول") for h in hits if h["file_id"] == bk["id"]),
               "search results show the book's real name")
         src = advisor.sources_of(f"A point [D{bk['id']}.1].", {})
-        check(src[0]["ok"] and src[0]["name"].startswith("سمعة الدول") and "book2.txt" in src[0]["name"],
-              "an answer's sources show the book's real name")
+        check(src[0]["ok"] and src[0]["name"] == "سمعة الدول" and "book2.txt" in src[0]["file"]
+              and "Simon Anholt" in src[0]["file"], "an answer's sources show the book's real title (file + author on hover)")
+        part = c.get(f"/api/parts/{bk['id']}/1").json()
+        check(part["title"] == "سمعة الدول" and part["authors"] == "Simon Anholt" and part["name"] == "book2.txt"
+              and "esc(p.title || p.name)" in c.get("/static/app.js").text,
+              "the page viewer shows the book's real name (its file name on the small line)")
         one, _ = advisor.run_tool("search_documents", {"query": "zzqx", "other_language": None, "folder": None,
                                                        "limit": 4}, looked)
         two, st = advisor.run_tool("search_documents", {"query": "zzqx", "other_language": "سمعة الدولة", "folder": None,
@@ -689,6 +693,14 @@ def main():
         check("cards" in c.get("/static/app.js").text and 'id="researchToggle"' in c.get("/").text,
               "the page: 5. Book cards, the Research button")
         check("Themes" in c.get("/static/app.js").text and 'id="view-themes"' in c.get("/").text, "Themes and Lectures pages")
+        js = c.get("/static/app.js").text
+        check("What would you like to know?" in js and "His research partner" not in js and "EXAMPLES" not in js
+              and 'class="stats"' not in js and "check every source" not in c.get("/").text,
+              "a clean start screen: only the heading above the question box")
+        check("async function pollJobs()" in js and "setTimeout(pollJobs, 3000)" in js
+              and "setTimeout(() => S.view === \"themes\" && loadThemes(), 3000)" not in js
+              and "data-guide-upload" in js and "hidden></label>" not in js[js.index("async function loadGuide"):],
+              "a running job updates only its card; his guide's file box is outside the redrawn part")
 
         # --- /admin: disk space, its own login -------------------------------------------------------------------
         check(c.get("/admin").status_code == 200 and "System manager" in c.get("/admin").text, "/admin page")

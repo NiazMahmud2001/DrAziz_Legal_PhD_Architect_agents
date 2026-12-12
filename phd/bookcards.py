@@ -585,6 +585,14 @@ def titles():
                 for r in con.execute("SELECT file_id, title, authors, year FROM book_cards WHERE title != ''")}
 
 
+def name_of(file_id):
+    """A book's real name from its card: {title, authors, year}, or None (no card or no title yet)."""
+    with store.db() as con:
+        r = con.execute("SELECT title, authors, year FROM book_cards WHERE file_id=? AND title != ''",
+                        (file_id,)).fetchone()
+    return {"title": r["title"], "authors": r["authors"] or "", "year": r["year"] or ""} if r else None
+
+
 def cards(file_id=None):
     """No id: every book with its name and the state of its card. With an id: the card (Markdown)."""
     rows = _rows()

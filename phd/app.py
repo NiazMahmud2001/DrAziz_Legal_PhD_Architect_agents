@@ -546,7 +546,8 @@ def view_part(file_id: int, no: int):
     p = _library_call(library.part, file_id, no)
     if p is None:
         raise HTTPException(404, "This page does not exist (or is never shown).")
-    return p
+    book = bookcards.name_of(file_id)                   # a book: its real name in the viewer (from its card)
+    return {**p, **book} if book else p
 
 
 @app.get("/api/files/{file_id}/first")

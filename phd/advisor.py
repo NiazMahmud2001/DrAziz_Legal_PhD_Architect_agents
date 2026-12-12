@@ -495,8 +495,10 @@ def sources_of(text, looked, chat_files=None):
             if kind == "D":
                 info = library.ref_label(int(a), int(b)) if b else None
                 names = bookcards.titles() if names is None else names
-                if info and int(a) in names:                # a book: its real name (from its card)
-                    info = dict(info, name=f"{names[int(a)]} ({info['name']})")
+                if info and int(a) in names:                # a book: its real title (from its card) as the name,
+                    book = bookcards.name_of(int(a)) or {}      # title - author - year + the file when hovered
+                    info = dict(info, name=book.get("title") or names[int(a)],
+                                file=f"{names[int(a)]} · {info['file']}")
             else:
                 u = (chat_files or {}).get(int(a))
                 info = uploads.ref_label(int(a)) if u and u["status"] != "ignored" else None

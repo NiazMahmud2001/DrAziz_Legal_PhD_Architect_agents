@@ -217,28 +217,6 @@ const S = { warnedPapers: new Set(), me: null, chats: [], chatId: null, messages
 
 /* Examples on the first screen. mode research = 🔬 Research; attach = the text goes in the box and the file
    picker opens (the question is about a file he attaches). */
-const EXAMPLES = [
-  ["Lectures and courses", [
-    { q: "Plan a 45-minute lecture for the diplomatic academy on defending a country's reputation in a crisis, with slides and speaker notes" },
-    { q: "Design a 6-week course on marketing a country's economy to investors (nation branding): a syllabus, then each week" },
-    { q: "Prepare a one-hour lecture on humanising politics (Ansana), with slides and speaker notes" },
-  ]],
-  ["Research", [
-    { q: "How do Gulf states answer international human-rights reports? Compare cases and link them to my PhD", mode: "research" },
-    { q: "What do my PhD files and books say about soft power, and what does recent research add?", mode: "research" },
-  ]],
-  ["Books, files and his PhD", [
-    { q: "Compare my newspaper article on leadership in anxious times with my PhD notes on leadership theories and my book on employees, in a table with sources" },
-    { q: "Which of my books help most with defending a country's reputation? Use the book cards, with pages to cite" },
-    { q: "Check the attached summary against my PhD frame: where does it mix defending and marketing, and what does it leave out?", attach: true },
-    { q: "Make a knowledge card of the attached text, as in my guide", attach: true },
-    { q: "Propose my themes from all my papers, articles and posts" },
-  ]],
-  ["Writing in his voice", [
-    { q: "Draft an \"I Write to Breathe\" post about humanising the economy, in Arabic with an English translation" },
-    { q: "Find today's trending topic in the Gulf that fits me and draft an X post in Arabic and English" },
-  ]],
-];
 
 function setupStatic() {
   const labels = { ask: ["ask", "Ask"], library: ["library", "Library"], themes: ["tree", "Themes"],
@@ -357,17 +335,11 @@ function newChat() {
 
 /* ============================== the conversation ============================== */
 function welcomeHtml() {
-  const lib = S.me.library || {};
-  const stats = `${num(lib.files)} files and ${num(lib.parts)} pages (PhD files, books and uploads).`;
   const warn = !S.me.ai_on ? '<p class="warnbox">AI is off: put OPENAI_API_KEY in .env and restart the app.</p>' : "";
   return `<div class="welcome">
     <svg class="mark" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12 16 6l13 6-13 6z"/><path d="M8 14.5V21c0 2 3.6 4 8 4s8-2 8-4v-6.5M29 12v7"/></svg>
     <h2>What would you like to know?</h2>
-    <p>His research partner: answers come from his PhD files and books, and name the page each fact is on.</p>
     ${warn}
-    ${EXAMPLES.map(([title, list]) => `<div class="ex-title">${esc(title)}</div><div class="chips">${list.map((x) =>
-      `<button class="chip${x.mode ? " research" : ""}" data-q="${esc(x.q)}" data-mode="${x.mode || ""}" data-attach="${x.attach ? 1 : ""}" dir="${dirOf(x.q)}">${x.mode ? "🔬 " : ""}${x.attach ? "📎 " : ""}${esc(x.q)}</button>`).join("")}</div>`).join("")}
-    <div class="stats">${esc(stats)}</div>
   </div>`;
 }
 
@@ -683,7 +655,7 @@ async function openPart(fileId, no) {
   const pageLink = p.original ? `api/original/${p.file_id}${p.page ? "#page=" + p.page : ""}` : "";
   $("#drawerHead").innerHTML = `
     <div class="row">
-      <div class="path"><div dir="auto">${esc(folders)}</div><h3 dir="auto">${esc(p.name)}</h3></div>
+      <div class="path"><div dir="auto">${esc(folders)}${p.title ? ` › <bdi>${esc(p.name)}</bdi>${p.authors || p.year ? ` · <bdi>${esc([p.authors, p.year].filter(Boolean).join(", "))}</bdi>` : ""}` : ""}</div><h3 dir="auto">${esc(p.title || p.name)}</h3></div>
       <button class="btn ghost icon-only" data-act="close" aria-label="Close">${icon("close")}</button>
     </div>
     <div class="nav">
@@ -696,7 +668,7 @@ async function openPart(fileId, no) {
     </div>
     <div class="nav">
       ${pageLink ? `<a class="btn" href="${pageLink}" target="_blank" rel="noopener">${icon("ext")} Open the original${p.page ? " at this page" : ""}</a>` : ""}
-      <button class="btn" data-act="ask-file" data-ref="D${p.file_id}" data-name="${esc(p.name)}">${icon("ask")} Ask about this file</button>
+      <button class="btn" data-act="ask-file" data-ref="D${p.file_id}" data-name="${esc(p.title || p.name)}">${icon("ask")} Ask about this file</button>
       <span class="muted small">${esc(p.ref)}, ${p.method === "ocr" ? "read from the scanned page" : p.method === "text" ? "text taken from the file" : esc(p.method)}</span>
     </div>`;
   const warn = p.status === "check" ? '<div class="warnbox">This page may be read incompletely. Check the original.</div>' : "";
@@ -1089,6 +1061,38 @@ function themeTree(nodes, depth = 0) {
     ${themeTree(n.children, depth + 1)}</li>`).join("") + "</ul>";
 }
 
+const JOB_KEYS = ["map", "tag", "links", "voice", "cards"];
+
+function jobState(j) {
+  return j.running ? `<p><b>Running…</b> ${num(j.done)} of ${num(j.total)} (${money(j.cost)})</p>`
+    : j.error ? `<p class="warnbox">${esc(j.error)}</p>`
+    : j.finished ? `<p class="small muted">Last done ${esc(when(j.finished))}: ${num(j.done)} of ${num(j.total)}, ${money(j.cost)}${j.note ? " · " + esc(j.note) : ""}</p>` : "";
+}
+
+/* While a job runs only the job cards change: the rest of the page (his guide, a cost box, an open file picker)
+   stays as it is, so nothing flickers. When the job ends, the page is loaded once more (new counts, versions). */
+async function pollJobs() {
+  clearTimeout(themesTimer);
+  if (S.view !== "themes" || !$("#jobState-map")) return;
+  let d;
+  try {
+    d = await api("api/themes");
+  } catch (_) {
+    themesTimer = setTimeout(pollJobs, 6000);
+    return;
+  }
+  const jobs = d.jobs || {};
+  JOB_KEYS.forEach((k) => {
+    const j = jobs[k] || {};
+    const st = $(`#jobState-${k}`);
+    if (st) st.innerHTML = jobState(j);
+    const b = $(`[data-job-plan="${k}"]`);
+    if (b) b.disabled = !!j.running;
+  });
+  if (Object.values(jobs).some((j) => j.running)) themesTimer = setTimeout(pollJobs, 3000);
+  else if (S.view === "themes") loadThemes();
+}
+
 async function loadThemes() {
   const box = $("#themesBody");
   let d;
@@ -1103,10 +1107,7 @@ async function loadThemes() {
   const jobCard = (k) => {
     const j = jobs[k] || {};
     const [title, what] = JOB_INFO[k];
-    const state = j.running ? `<p><b>Running…</b> ${num(j.done)} of ${num(j.total)} (${money(j.cost)})</p>`
-      : j.error ? `<p class="warnbox">${esc(j.error)}</p>`
-      : j.finished ? `<p class="small muted">Last done ${esc(when(j.finished))}: ${num(j.done)} of ${num(j.total)}, ${money(j.cost)}${j.note ? " · " + esc(j.note) : ""}</p>` : "";
-    return `<div class="panel"><h3>${title}</h3><p class="small">${what}</p>${state}
+    return `<div class="panel"><h3>${title}</h3><p class="small">${what}</p><div id="jobState-${k}">${jobState(j)}</div>
       <div class="actions"><button class="btn" data-job-plan="${k}" ${j.running ? "disabled" : ""}>Check what it costs</button></div>
       <div id="jobPlan-${k}"></div></div>`;
   };
@@ -1122,17 +1123,17 @@ async function loadThemes() {
     <div class="list tree-box">${themeTree(d.tree)}</div>
     <div id="themePages"></div>
     <div class="group-title">Getting ready (each costs a little; it shows the cost first)</div>
-    <div class="cards">${["map", "tag", "links", "voice", "cards"].map(jobCard).join("")}</div>
+    <div class="cards">${JOB_KEYS.map(jobCard).join("")}</div>
     <div class="group-title">His own guide (written by him)</div>
-    <div class="panel" id="guideBox"><p class="small muted">Loading…</p></div>
-    <details class="group" id="voiceBox"><summary class="group-title">His voice (AI-made style profile, from his texts)</summary><div id="voiceText" class="small muted">Loading…</div></details>
+    <div class="panel" id="guideBox">${S.guideHtml || '<p class="small muted">Loading…</p>'}</div>
+    <details class="group" id="voiceBox"><summary class="group-title">His voice (AI-made style profile, from his texts)</summary><div id="voiceText" class="small muted">${S.voiceHtml || "Loading…"}</div></details>
     <div class="group-title">Versions</div>
     <div class="list"><table class="log">${d.versions.map((v) => `<tr><td>v${v.id}</td><td>${esc(when(v.created))}</td><td dir="auto">${esc(v.note || "")}</td><td class="muted small">${esc(v.made_by || "")}${v.tagged ? " · tagged" : ""}</td><td>${v.id === d.version ? '<span class="badge">current</span>' : `<button class="btn" data-restore="${v.id}">Bring back</button>`}</td></tr>`).join("")}</table></div>`;
   clearTimeout(themesTimer);
-  if (running) themesTimer = setTimeout(() => S.view === "themes" && loadThemes(), 3000);
+  if (running) themesTimer = setTimeout(pollJobs, 3000);
   api("api/voice").then((v) => {
     const t = $("#voiceText");
-    if (t) t.innerHTML = v.profile ? `<div class="md">${md(v.profile)}</div><p class="small muted">Made ${esc(when(v.made))}.</p>` : "Not made yet (step 4).";
+    if (t) t.innerHTML = S.voiceHtml = v.profile ? `<div class="md">${md(v.profile)}</div><p class="small muted">Made ${esc(when(v.made))}.</p>` : "Not made yet (step 4).";
   }).catch(() => {});
   loadGuide();
 }
@@ -1149,13 +1150,30 @@ async function loadGuide() {
   }
   const cur = g.guide;
   const vers = (g.versions || []).filter((v) => v.words);
-  box.innerHTML = `${cur ? `<p><b dir="auto">${esc(cur.name)}</b> · ${num(cur.words)} words · loaded ${esc(when(cur.created))}</p>
+  box.innerHTML = S.guideHtml = `${cur ? `<p><b dir="auto">${esc(cur.name)}</b> · ${num(cur.words)} words · loaded ${esc(when(cur.created))}</p>
       <p class="small">The AI follows it in every question, and it comes first for drafts in his voice (before the AI-made profile below).</p>
       <details><summary class="small">Show the text</summary><div class="guide-text" dir="auto">${esc(g.text)}</div></details>`
     : `<p class="small">${vers.length ? "Turned off: the AI does not use it now." : "No guide yet."} Upload the guide Dr. Aziz wrote himself (PDF, Word or text). The AI then follows it in every question, and it comes first for his voice.</p>`}
-    <div class="actions"><label class="btn">${icon("plus")} Upload ${cur ? "a new version" : "his guide"}<input type="file" id="guideFile" accept=".pdf,.docx,.txt,.md" hidden></label>
+    <div class="actions"><button class="btn" type="button" data-guide-upload="1">${icon("plus")} Upload ${cur ? "a new version" : "his guide"}</button>
       ${cur ? '<button class="btn" type="button" data-guide-off="1">Turn it off</button>' : ""}</div>
     ${vers.length > (cur ? 1 : 0) ? `<details><summary class="small muted">All versions (${vers.length})</summary><table class="log">${vers.map((v) => `<tr><td>v${v.id}</td><td>${esc(when(v.created))}</td><td dir="auto">${esc(v.name)}</td><td>${num(v.words)} words</td><td>${cur && v.id === cur.id ? '<span class="badge">in use</span>' : `<button class="btn" type="button" data-guide-use="${v.id}">Use this one</button>`}</td></tr>`).join("")}</table></details>` : ""}`;
+}
+
+/* One file box for his guide, outside the Themes page's redrawn part: a file picked while the page reloads
+   (a job running) still arrives. */
+function guidePicker() {
+  let inp = document.getElementById("guideFile");
+  if (!inp) {
+    inp = document.createElement("input");
+    Object.assign(inp, { type: "file", id: "guideFile", accept: ".pdf,.docx,.txt,.md", hidden: true });
+    inp.addEventListener("change", () => {
+      const f = inp.files[0];
+      inp.value = "";                                   // the same file can be picked again later
+      if (f) uploadGuide(f);
+    });
+    document.body.appendChild(inp);
+  }
+  return inp;
 }
 
 async function uploadGuide(file) {
@@ -1331,6 +1349,7 @@ function bindThemes() {
       catch (err) { toast(err.message); }
       return loadGuide();
     }
+    if (e.target.closest("[data-guide-upload]")) return guidePicker().click();
     if (e.target.closest("[data-guide-off]")) {
       try { await api("api/guide/off", { method: "POST" }); toast("His guide is off. Any version can be used again."); }
       catch (err) { toast(err.message); }
@@ -1350,9 +1369,6 @@ function bindThemes() {
     if (act.dataset.act === "ask-themes") askWith("Read the map of all my papers and writing (PhD files, books, articles, X posts, Instagram) and propose my themes: a tree of 5-12 themes with an Arabic name, one line each, how many pages and 2-3 examples. Keep my two aims (defending a country's reputation, nation branding) and Ansana central.");
     if (act.dataset.act === "ask-lecture") askWith("Plan a 45-minute lecture for the diplomatic academy on one of my themes. Ask me which theme and audience first if you need to.");
     if (act.dataset.act === "ask-draft") askWith("Draft an X post in my voice (Arabic) on a topic from my themes. Read my voice first. Mark it as a draft.");
-  });
-  $("#view-themes").addEventListener("change", (e) => {
-    if (e.target.id === "guideFile" && e.target.files.length) uploadGuide(e.target.files[0]);
   });
   $("#view-lectures").addEventListener("click", async (e) => {
     const l = e.target.closest("[data-lecture]");
