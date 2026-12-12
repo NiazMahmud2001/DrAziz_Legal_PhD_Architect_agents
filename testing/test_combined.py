@@ -236,7 +236,8 @@ try:
 
     r2 = c.get("/phd/")
 
-    ok(r2.status_code == 200 and 'src="static/app.js"' in r2.text, "the PhD page, with relative links")
+    ok(r2.status_code == 200 and 'src="static/app.js' in r2.text and 'src="/static' not in r2.text,
+       "the PhD page, with relative links")
 
     ok(c.get("/phd/static/app.js").status_code == 200 and c.get("/phd/static/style.css").status_code == 200,
 
