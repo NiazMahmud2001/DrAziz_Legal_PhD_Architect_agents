@@ -221,20 +221,21 @@ const EXAMPLES = [
   ["Lectures and courses", [
     { q: "Plan a 45-minute lecture for the diplomatic academy on defending a country's reputation in a crisis, with slides and speaker notes" },
     { q: "Design a 6-week course on marketing a country's economy to investors (nation branding): a syllabus, then each week" },
-    { q: "حضّر محاضرة لمدة ساعة عن أنسنة السياسة، مع شرائح وملاحظات للمتحدث" },
+    { q: "Prepare a one-hour lecture on humanising politics (Ansana), with slides and speaker notes" },
   ]],
   ["Research", [
     { q: "How do Gulf states answer international human-rights reports? Compare cases and link them to my PhD", mode: "research" },
     { q: "What do my PhD files and books say about soft power, and what does recent research add?", mode: "research" },
   ]],
   ["Books, files and his PhD", [
+    { q: "Compare my newspaper article on leadership in anxious times with my PhD notes on leadership theories and my book on employees, in a table with sources" },
     { q: "Which of my books help most with defending a country's reputation? Use the book cards, with pages to cite" },
     { q: "Check the attached summary against my PhD frame: where does it mix defending and marketing, and what does it leave out?", attach: true },
     { q: "Make a knowledge card of the attached text, as in my guide", attach: true },
     { q: "Propose my themes from all my papers, articles and posts" },
   ]],
   ["Writing in his voice", [
-    { q: "اكتب مسودة منشور «أكتب لأتنفس» عن أنسنة الاقتصاد" },
+    { q: "Draft an \"I Write to Breathe\" post about humanising the economy, in Arabic with an English translation" },
     { q: "Find today's trending topic in the Gulf that fits me and draft an X post in Arabic and English" },
   ]],
 ];

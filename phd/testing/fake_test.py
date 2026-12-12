@@ -664,6 +664,14 @@ def main():
         src = advisor.sources_of(f"A point [D{bk['id']}.1].", {})
         check(src[0]["ok"] and src[0]["name"].startswith("سمعة الدول") and "book2.txt" in src[0]["name"],
               "an answer's sources show the book's real name")
+        one, _ = advisor.run_tool("search_documents", {"query": "zzqx", "other_language": None, "folder": None,
+                                                       "limit": 4}, looked)
+        two, st = advisor.run_tool("search_documents", {"query": "zzqx", "other_language": "سمعة الدولة", "folder": None,
+                                                        "limit": 4}, looked)
+        check(not json.loads(one)["hits"] and json.loads(two)["hits"] and "سمعة الدولة" in st
+              and "other_language" in advisor.DOC_TOOLS[0]["parameters"]["required"]
+              and "Two languages, always" in advisor.instructions(False),
+              "an English search runs in Arabic too (other_language)")
         lib = c.get("/api/library/files", params={"folder": "Books/Uploaded/Scans"}).json()["files"]
         check(lib and lib[0]["title"].startswith("سمعة الدول") and lib[0]["name"] == "book2.txt",
               "the Library shows the book's real name next to its file name")

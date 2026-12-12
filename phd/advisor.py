@@ -10,6 +10,7 @@ answer() is a generator of events for the web page:
 """
 import json
 import re
+from itertools import zip_longest
 from datetime import datetime
 
 import ai
@@ -60,6 +61,12 @@ Instagram (his captions) · papers he uploaded here.
 (search_documents), then read the pages that matter (read_document) before you answer. Search in English AND in \
 Arabic, with synonyms (e.g. "nation branding" / "country image" / "سمعة الدولة" / "العلامة الوطنية"). Several short \
 searches are better than one long one. Use list_documents to see what a folder holds.
+- Two languages, always: his books, newspaper articles, X posts and Instagram captions are in ARABIC only (his PhD \
+files are in both). When he writes in English, translate the key words of his question into Arabic and search with \
+both (search_documents: query + other_language); when he writes in Arabic, add the English words. When he names one \
+of his articles or books in English, find it by its Arabic words (or list_documents "Newspaper", book_cards). When \
+you answer in English from an Arabic source, say in English what it says; give a quotation in Arabic with its \
+English translation under it.
 - Books: their files are often named book2, book3 ...; book_cards gives each book's real name (title, author, \
 year, reference) and its BOOK CARD: a summary of about a quarter of the book, what in it matches him and his PhD (to \
 know by heart), key points with their pages to use in his articles, and the knowledge card of his guide. Search \
@@ -176,11 +183,17 @@ def _tool(name, description, properties):
 
 DOC_TOOLS = [
     _tool("search_documents",
-          "Search his PhD files and books (keywords in Arabic and English; plus meaning search when built). "
-          "Returns the best pages: reference (D<file>.<part>), file path, page label, language and a short piece "
-          "of the English and of the original text.",
+          "Search his papers and writing: PhD files, books, newspaper articles, X posts, Instagram, uploads "
+          "(keywords; plus meaning search when built). His books, articles and posts are in ARABIC only, so every "
+          "search goes in both languages: query in one, other_language = the same words in the other one (both are "
+          "searched and mixed). Returns the best pages: reference (D<file>.<part>), file path, page label, language "
+          "and a short piece of the English and of the original text.",
           {"query": {"type": "string", "description": "Words to find, e.g. 'nation branding soft power' or "
                                                        "'سمعة الدولة'."},
+           "other_language": {"type": ["string", "null"],
+                              "description": "The same search in the other language: Arabic words when query is "
+                                             "English (e.g. 'القيادة في زمن القلق'), English when it is Arabic. "
+                                             "null only for a name or a number."},
            "folder": {"type": ["string", "null"], "description": "Only files whose folder or name contains this, "
                                                                  "e.g. 'PhD files', 'Books', 'methodology'. null = all."},
            "limit": {"type": ["integer", "null"], "description": "How many pages, 1-20 (null = 8)."}}),
@@ -341,8 +354,20 @@ def run_tool(name, args, looked, chat=None):
                           **({} if usable else {"note": "Do not use or describe this file's content."})}
         elif name == "search_documents":
             q = (args.get("query") or "").strip()
-            status = f"Searching the papers: “{q}”" + (f" in {args['folder']}" if args.get("folder") else "")
-            hits = library.search(q, args.get("folder"), args.get("limit") or 8)
+            q2 = (args.get("other_language") or "").strip()
+            q2 = "" if q2.lower() == q.lower() else q2
+            limit = args.get("limit") or 8
+            status = (f"Searching the papers: “{q}”" + (f" + “{q2}”" if q2 else "")
+                      + (f" in {args['folder']}" if args.get("folder") else ""))
+            hits = library.search(q, args.get("folder"), limit)
+            if q2:                                      # both languages, the best of each first
+                mixed, seen = [], set()
+                for pair in zip_longest(hits, library.search(q2, args.get("folder"), limit)):
+                    for h in pair:
+                        if h and h["ref"] not in seen:
+                            seen.add(h["ref"])
+                            mixed.append(h)
+                hits = mixed[:min(20, 2 * max(1, int(limit)))]
             names = bookcards.titles()
             for h in hits:
                 if h["file_id"] in names:
