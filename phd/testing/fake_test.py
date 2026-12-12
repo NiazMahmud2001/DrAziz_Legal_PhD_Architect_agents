@@ -230,6 +230,10 @@ def main():
         orig = c.get(f"/api/original/{hits[0]['file_id']}")
         check(orig.status_code == 200 and orig.content[:2] == b"PK", "open the original Word file (from this PC)")
         check("phd-advisor" in c.get("/static/app.js").text and "Emails" not in c.get("/").text, "the PhD page, no emails")
+        js = c.get("/static/app.js")
+        again = c.get("/static/app.js", headers={"If-None-Match": js.headers.get("etag", "")})
+        check(js.headers.get("cache-control") == "no-cache" and again.status_code == 304,
+              "app.js is re-checked on every load (a deploy shows at once, 304 when unchanged)")
 
         # --- uploads ---------------------------------------------------------------------------------------
         import pymupdf

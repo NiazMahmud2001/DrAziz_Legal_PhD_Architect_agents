@@ -218,6 +218,8 @@ async def gate(request: Request, call_next):
                                 "connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'")
     if path.startswith("/api/"):
         response.headers["Cache-Control"] = "no-store"
+    elif path.startswith("/static/"):          # re-checked on every load (304 when unchanged): a deploy shows at once
+        response.headers["Cache-Control"] = "no-cache"
     return response
 
 
